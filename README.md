@@ -1,5 +1,7 @@
 # Game on TV
 
+[English](README.en.md)
+
 Game on TV 是一款 Android TV 游戏应用。打开应用即可选择游戏，所需内容会在首次进入时按需下载。
 
 ## 使用
