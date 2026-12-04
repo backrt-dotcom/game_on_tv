@@ -1,0 +1,17 @@
+{
+  "packageName": "com.backrt.gameontv.runtime",
+  "versionCode": 3,
+  "versionName": "1.0.2",
+  "signingCertificateSha256": "f1fdefbecd440a9a197f23e5632b0cb4769878d5adb99c0a2f4c09c1c1dbc0ac",
+  "hostPackageName": "com.backrt.gameontv",
+  "hostApiVersion": 3,
+  "minHostVersionCode": 1,
+  "maxHostVersionCode": 2147483647,
+  "abi": "armeabi-v7a",
+  "plugin": {
+    "name": "game_base_armeabi_v7a.apk",
+    "url": "https://github.com/backrt-dotcom/game_on_tv/releases/download/gameontv-components-v1.0.2/game_base_armeabi_v7a.apk",
+    "sizeBytes": 81713142,
+    "sha256": "a839da72eb82a7639c99ce83d879b50a51e0cbe147c7a5848ae87aad54525a45"
+  }
+}
