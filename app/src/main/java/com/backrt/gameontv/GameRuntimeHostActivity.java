@@ -1,5 +1,7 @@
 package com.backrt.gameontv;
 import com.backrt.gameontv.api.GameRuntimeEntry;
+import com.backrt.gameontv.content.GameContentEntry;
+import com.backrt.gameontv.runtime.GameCenterScreen;
 
 import android.app.Activity;
 import android.graphics.Color;
@@ -33,12 +35,14 @@ public final class GameRuntimeHostActivity extends Activity {
         setContentView(loading);
         new Thread(() -> {
             try {
-                Class<?> screen = GameRuntimeStore.loader(this)
-                        .loadClass("com.backrt.gameontv.runtime.GameCenterScreen");
+                Class<?> browser = GameRuntimeStore.loader(this)
+                        .loadClass("com.backrt.gameontv.runtime.BrowserGameScreen");
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     try {
-                        game = (GameRuntimeEntry) screen.newInstance();
+                        game = new GameCenterScreen((entry, loader, exit) ->
+                                (GameRuntimeEntry) browser.getConstructor(GameContentEntry.class,
+                                        ClassLoader.class, Runnable.class).newInstance(entry, loader, exit), null);
                         game.create(this);
                         if (visible) game.start();
                     } catch (Throwable error) { showError(loading, error); }

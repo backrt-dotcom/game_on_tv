@@ -42,7 +42,8 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getIntent().putExtra(GameRuntimeEntry.GAME_ID_EXTRA, GameCatalog.actionGame(this, getIntent().getStringExtra(GameCatalog.ACTION_ID)));
+        String requested = GameCatalog.actionGame(this, getIntent().getStringExtra(GameCatalog.ACTION_ID));
+        if (requested != null) getIntent().putExtra(GameRuntimeEntry.GAME_ID_EXTRA, requested);
         RuntimeUpdates.configure(this, getIntent());
         returningFromGame=state!=null&&state.getBoolean("game_base_returning",false);
         buildUi();
@@ -59,7 +60,8 @@ public final class MainActivity extends Activity {
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);returningFromGame=false;setIntent(intent);RuntimeUpdates.configure(this,intent);
-        intent.putExtra(GameRuntimeEntry.GAME_ID_EXTRA,GameCatalog.actionGame(this,intent.getStringExtra(GameCatalog.ACTION_ID)));
+        String requested = GameCatalog.actionGame(this,intent.getStringExtra(GameCatalog.ACTION_ID));
+        if (requested != null) intent.putExtra(GameRuntimeEntry.GAME_ID_EXTRA,requested);
         if(Build.VERSION.SDK_INT>=28 && (GameRuntimeStore.ready(this)||intent.getStringExtra(GameRuntimeEntry.GAME_ID_EXTRA)!=null)) prepare();
     }
 

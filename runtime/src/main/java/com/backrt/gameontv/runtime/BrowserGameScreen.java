@@ -26,6 +26,7 @@ import com.google.zxing.BarcodeFormat;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.backrt.gameontv.api.GameRuntimeEntry;
+import com.backrt.gameontv.content.GameContentEntry;
 
 import org.mozilla.geckoview.GeckoRuntime;
 import org.mozilla.geckoview.GeckoSession;
@@ -45,9 +46,12 @@ import java.util.Set;
 
 /** Game implementation loaded from the uninstalled game archive by the host activity. */
 public final class BrowserGameScreen implements GameRuntimeEntry {
-    private final GameContentRepository.Loaded game;
+    private final GameContentEntry entry;
+    private final ClassLoader contentLoader;
     private final Runnable exit;
-    BrowserGameScreen(GameContentRepository.Loaded game, Runnable exit) { this.game = game; this.exit = exit; }
+    public BrowserGameScreen(GameContentEntry entry, ClassLoader contentLoader, Runnable exit) {
+        this.entry = entry; this.contentLoader = contentLoader; this.exit = exit;
+    }
     private static final String INPUT_EXTENSION = "resource://android/assets/game_base_input/";
     private static final String INPUT_EXTENSION_ID = "game-input@gameontv.local";
     private static GeckoRuntime runtime;
@@ -146,7 +150,7 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
         browser.setSession(session);
         installInputBridge();
         showLoading();
-        session.loadUri(game.entry.entryUrl());
+        session.loadUri(entry.entryUrl());
         if (started) session.setActive(true);
     }
 
@@ -173,7 +177,7 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
         if (address != null) {
             String code = String.format(Locale.ROOT, "%04d", new SecureRandom().nextInt(10_000));
             try {
-                controller = new LanGameController(game.loader, game.entry.remoteAsset(), address, code,
+                controller = new LanGameController(contentLoader, entry.remoteAsset(), address, code,
                         new LanGameController.Listener() {
                             @Override public boolean ready() { return inputPort != null; }
                             @Override public void connected() {
@@ -309,7 +313,7 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
         if (!returnedToGameHome) {
             returnedToGameHome = true;
             lastExitBackAt = 0;
-            session.loadUri(game.entry.entryUrl());
+            session.loadUri(entry.entryUrl());
             Toast.makeText(host, "已返回游戏主页", Toast.LENGTH_SHORT).show();
             return;
         }

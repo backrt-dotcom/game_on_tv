@@ -1,6 +1,6 @@
 # Game on TV 开发说明
 
-应用 ID 为 `com.backrt.gameontv`。本仓库包含 `app`、`api`、`runtime`、`content-api` 和 `kart`。主 APK 通过系统安装器安装；运行组件和游戏插件在应用私有目录加载。
+应用 ID 为 `com.backrt.gameontv`。本仓库包含 `app`、`api`、`game-core`、`runtime`、`content-api` 和 `kart`。启动主界面使用系统 WebView；`runtime` 是按需加载的增强浏览器内核，游戏插件仍在应用私有目录加载。
 
 - 使用 JDK 17、Android SDK 34 和 build-tools 34.0.0。修改后执行相关 Gradle 单元测试、Lint、构建、`python tools/check_project.py`、`python -m unittest discover -s tools -p 'test_*.py'` 与 `git diff --check`。
 - 主应用、运行组件和游戏插件的身份、版本范围、签名证书、文件大小与 SHA-256 必须验证。应用更新仅使用本仓库独立的 GitHub 清单。

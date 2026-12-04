@@ -1,26 +1,27 @@
 # Game on TV
 
-Game on TV 是独立的 Android TV 游戏应用，应用 ID 为 `com.backrt.gameontv`。本仓库包含主应用、共享游戏运行组件、卡丁车插件和 GHCP 1 内容接口。主 APK 通过系统安装；运行组件和游戏插件下载到应用私有目录，不需要分别安装。
+Game on TV 是独立的 Android TV 游戏应用，应用 ID 为 `com.backrt.gameontv`。启动后直接显示游戏中心，默认使用设备的系统 WebView；需要时可选择下载增强浏览器内核。单款游戏插件仍按原有方式下载到应用私有目录并校验，无需单独安装。
 
 ## 项目结构
 
 | 目录 | 用途 |
 | --- | --- |
-| `app` | 主应用、游戏入口、更新检查与 GHCP 内容服务 |
+| `app` | 主界面、系统 WebView、更新检查与 GHCP 内容服务 |
 | `api`、`content-api` | 主包、运行组件和游戏插件之间的契约 |
-| `runtime` | 游戏中心、浏览器内核和局域网控制器 |
+| `game-core` | 游戏中心、目录、单款游戏插件加载与局域网控制器 |
+| `runtime` | 可选的 GeckoView 增强浏览器内核 |
 | `kart` | 卡丁车插件及手机控制页面 |
 | `tools` | 工程检查、更新清单与组件打包工具 |
 | `docs` | 协议、发布与验证说明 |
 
-主包支持 Android 5.0（API 21）起；浏览器运行组件需要 Android 9（API 28）起。游戏画面及素材从远程游戏网站加载。
+主包支持 Android 5.0（API 21）起；增强浏览器内核需要 Android 9（API 28）起。游戏画面及素材从远程游戏网站加载。系统 WebView 不可用或对某款游戏兼容性不足时，可在游戏中心选用增强内核。
 
 ## 构建与检查
 
 需要 JDK 17、Android SDK 34 和 build-tools 34.0.0。在仓库根目录执行：
 
 ```powershell
-./gradlew.bat --no-daemon :app:testDebugUnitTest :api:testDebugUnitTest :runtime:testDebugUnitTest :app:lintDebug :runtime:lintDebug :kart:lintDebug :app:assembleDebug :runtime:assembleDebug :kart:assembleDebug
+./gradlew.bat --no-daemon :app:testDebugUnitTest :api:testDebugUnitTest :game-core:testDebugUnitTest :app:lintDebug :game-core:lintDebug :runtime:lintDebug :kart:lintDebug :app:assembleDebug :runtime:assembleDebug :kart:assembleDebug
 python tools/check_project.py
 python -m unittest discover -s tools -p 'test_*.py'
 ```

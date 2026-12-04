@@ -4,9 +4,10 @@
 <uses-feature android:name="android.software.leanback" android:required="false"/><uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
 <queries><package android:name="com.gentv.tv"/></queries>
 <application android:name=".GameApplication" android:label="@string/game_base_app_name" android:icon="@drawable/game_base_icon" android:banner="@drawable/game_base_banner" android:theme="@style/game_base_theme" android:appComponentFactory=".GameRuntimeComponentFactory" android:allowBackup="false" android:networkSecurityConfig="@xml/game_base_network">
-<activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:screenOrientation="landscape">
+<activity android:name=".HomeActivity" android:exported="true" android:launchMode="singleTask" android:screenOrientation="landscape">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 <meta-data android:name="com.gentv.tv.home.PROTOCOL_MAJOR" android:value="1"/><meta-data android:name="com.gentv.tv.home.CONTENT_SERVICE" android:value="com.backrt.gameontv.HomeContentService"/></activity>
+<activity android:name=".MainActivity" android:exported="false" android:screenOrientation="landscape"/>
 <activity android:name=".GameRuntimeHostActivity" android:exported="false" android:process=":game_runtime" android:screenOrientation="landscape" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"/>
 <activity android:name=".AppUpdateActivity" android:exported="false" android:launchMode="singleTask" android:screenOrientation="landscape"/>
 <provider android:name=".AppUpdateProvider" android:authorities="${applicationId}.updates" android:exported="false" android:grantUriPermissions="true"/>

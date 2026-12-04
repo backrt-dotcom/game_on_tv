@@ -25,7 +25,7 @@ python tools/package_app_update.py --sdk $env:ANDROID_HOME --out work/gameontv/g
 - `work/gameontv/github/update-manifest/gameontv/config.json`
 - `work/gameontv/github/release-assets/gameontv-v<版本>/gameontv-<版本>.apk`
 
-先将 APK 上传同仓库 `gameontv-v<版本>` Release，再把配置上传 `update-manifest` 分支的 `gameontv/config.json`。
+将 APK 暂存到一次性的 `codex/app-upload/gameontv-v<版本>` 分支的 `app-upload/`，并提供包含 SHA-256 的 `asset.json`。推送对应标签后，`publish-app.yml` 验证哈希并创建 GitHub Release。确认附件公开可下载后，删除暂存分支；主分支不保存 APK。最后把配置上传 `update-manifest` 分支的 `gameontv/config.json`。
 应用请求：`https://raw.githubusercontent.com/backrt-dotcom/game_on_tv/update-manifest/gameontv/config.json`。
 不要复用其他应用的包名、版本号或签名证书。
 
@@ -36,7 +36,7 @@ forceUpdate/minSupportedVersionCode 会被校验兼容，但本游戏版本不�
 ## 3. 免安装组件更新
 
 ```powershell
-python tools/package_components.py --sdk $env:ANDROID_HOME --variant release --base-url https://raw.githubusercontent.com/backrt-dotcom/game_on_tv/update-manifest/gameontv/game-runtime/ --asset-base-url https://github.com/backrt-dotcom/game_on_tv/releases/download/gameontv-components-v1.0.2/ --out work/gameontv/components-github
+python tools/package_components.py --sdk $env:ANDROID_HOME --variant release --base-url https://raw.githubusercontent.com/backrt-dotcom/game_on_tv/update-manifest/gameontv/game-runtime/ --asset-base-url https://github.com/backrt-dotcom/game_on_tv/releases/download/gameontv-components-v1.0.3/ --out work/gameontv/components-github
 ```
 
 将输出的三个已签名 APK 暂存到一次性的 `codex/component-upload/<发布标签>` 分支的 `component-upload/`，

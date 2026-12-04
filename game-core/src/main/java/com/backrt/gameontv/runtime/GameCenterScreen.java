@@ -19,7 +19,7 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** The downloaded foundation owns the catalog, shared browser and all child plugin lifecycle. */
+/** The installed game center owns the catalog and child game plugin lifecycle. */
 public final class GameCenterScreen implements GameRuntimeEntry {
     private final ExecutorService worker = Executors.newFixedThreadPool(2);
     private Activity host;
@@ -27,12 +27,19 @@ public final class GameCenterScreen implements GameRuntimeEntry {
     private TextView status;
     private GridLayout cards;
     private GameContentRepository repository;
-    private BrowserGameScreen browser;
+    private GameRuntimeEntry browser;
+    private final GameBrowserFactory browserFactory;
+    private final EnhancedLauncher enhancedLauncher;
     private boolean visible, destroyed, busy;
     private boolean consumeGameBackUp;
     private String selected;
     private String requestedGame;
     private boolean chinese;
+
+    public GameCenterScreen(GameBrowserFactory browserFactory, EnhancedLauncher enhancedLauncher) {
+        this.browserFactory = browserFactory;
+        this.enhancedLauncher = enhancedLauncher;
+    }
 
     @Override public void create(Activity activity) {
         host = activity;
@@ -71,11 +78,22 @@ public final class GameCenterScreen implements GameRuntimeEntry {
         update.setPadding(dp(18),dp(9),dp(18),dp(9));update.setBackground(background(false));update.setFocusable(true);update.setClickable(true);
         update.setOnFocusChangeListener((v,focus)->{update.setBackground(background(focus));update.setTextColor(focus?0xff101b27:Color.WHITE);});
         update.setOnClickListener(v->host.startActivity(new android.content.Intent().setClassName(host.getPackageName(),host.getPackageName()+".AppUpdateActivity")));
-        top.addView(update);content.addView(top);
+        top.addView(update);
+        if (enhancedLauncher != null) {
+            TextView enhanced = label(text("增强内核（可选）", "Enhanced browser (optional)"),16,false);
+            enhanced.setPadding(dp(18),dp(9),dp(18),dp(9));
+            enhanced.setBackground(background(false));enhanced.setFocusable(true);enhanced.setClickable(true);
+            enhanced.setOnFocusChangeListener((v,focus)->{
+                enhanced.setBackground(background(focus));enhanced.setTextColor(focus?0xff101b27:Color.WHITE);
+            });
+            enhanced.setOnClickListener(v->enhancedLauncher.launch(selected));
+            top.addView(enhanced);
+        }
+        content.addView(top);
         TextView title = label(text("游戏中心", "Games"), 34, true);
         LinearLayout.LayoutParams heading = new LinearLayout.LayoutParams(-1, -2);
         heading.topMargin = dp(12); content.addView(title, heading);
-        status = label(text("选择游戏后下载 · 所有游戏共用浏览器内核", "Download games on demand · One shared browser engine"), 16, false);
+        status = label(text("选择游戏后下载 · 默认使用系统浏览器", "Download games on demand · System browser by default"), 16, false);
         status.setTextColor(0xffb6c6d6);
         status.setPadding(0, dp(8), 0, dp(4)); content.addView(status);
         ScrollView scroll = new ScrollView(host);
@@ -134,12 +152,13 @@ public final class GameCenterScreen implements GameRuntimeEntry {
                 post(() -> {
                     busy = false;
                     try {
-                        browser = new BrowserGameScreen(loaded, this::returnToCenter);
+                        browser = browserFactory.create(loaded.entry, loaded.loader, this::returnToCenter);
                         browser.create(host);
                         if (visible) browser.start();
                     } catch (Throwable failed) {
                         Log.e("GameOnTVGame", "Unable to start game", failed);
-                        returnToCenter(); status.setText(text("游戏启动失败，请重试", "Unable to start game. Please retry."));
+                        closeBrowser(); host.setContentView(root);
+                        status.setText(text("游戏启动失败，可选增强内核后重试", "Unable to start game. Try the optional enhanced browser."));
                     }
                 });
             } catch (Exception failed) {
@@ -185,7 +204,7 @@ public final class GameCenterScreen implements GameRuntimeEntry {
         closeBrowser();
     }
     private void closeBrowser() {
-        BrowserGameScreen previous = browser;
+        GameRuntimeEntry previous = browser;
         browser = null;
         if (previous == null) return;
         try { previous.stop(); }

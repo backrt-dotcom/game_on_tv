@@ -16,10 +16,10 @@ import java.util.Collections;
 import java.util.Locale;
 
 /** Short-lived, LAN-only controller; active only while the game activity is visible. */
-final class LanGameController implements Closeable {
+public final class LanGameController implements Closeable {
     private static final Charset UTF8 = Charset.forName("UTF-8");
     private static final Charset ASCII = Charset.forName("US-ASCII");
-    interface Listener {
+    public interface Listener {
         boolean ready();
         void connected();
         void key(String key, boolean down);
@@ -36,7 +36,7 @@ final class LanGameController implements Closeable {
     private boolean connected;
     private int failures;
 
-    LanGameController(ClassLoader contentLoader, String remoteAsset, String address, String code, Listener listener) throws IOException {
+    public LanGameController(ClassLoader contentLoader, String remoteAsset, String address, String code, Listener listener) throws IOException {
         this.contentLoader = contentLoader;
         this.remoteAsset = remoteAsset;
         this.code = code;
@@ -48,9 +48,9 @@ final class LanGameController implements Closeable {
         worker.start();
     }
 
-    String url() { return origin + "/"; }
+    public String url() { return origin + "/"; }
 
-    static String localAddress() {
+    public static String localAddress() {
         try {
             String fallback = null;
             for (NetworkInterface nic : Collections.list(NetworkInterface.getNetworkInterfaces())) {

@@ -15,7 +15,7 @@ public final class HomeContentService extends Service {
    String[] callers=getPackageManager().getPackagesForUid(request.sendingUid);
    if(callers==null||!Arrays.asList(callers).contains("com.gentv.tv"))return true;
    Bundle data=request.getData();
-   if(data.getInt("protocolMajor",0)!=1||!(getPackageName()+"/.MainActivity").equals(data.getString("component")))return true;
+   if(data.getInt("protocolMajor",0)!=1||!(getPackageName()+"/.HomeActivity").equals(data.getString("component")))return true;
    try {
     JSONObject snapshot=GameCatalog.snapshot(GameCatalog.read(this),getPackageName(),data.getString("locale","en"),R.raw.game_base_kart_cover);
     if(Build.VERSION.SDK_INT<28)snapshot.put("items",new org.json.JSONArray());

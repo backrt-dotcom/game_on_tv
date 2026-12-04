@@ -10,7 +10,7 @@ public class GameCatalogTest {
  @Test public void cardsAreGHCPPublicAndLimitedToSix()throws Exception {
   JSONObject s=GameCatalog.snapshot(parse(catalog(8)),"com.backrt.gameontv","zh-CN",123);
   assertEquals(1,s.getInt("protocolMajor"));assertEquals("public",s.getString("privacy"));assertEquals("media_row",s.getString("template"));assertEquals(6,s.getJSONArray("items").length());
-  JSONObject first=s.getJSONArray("items").getJSONObject(0);assertEquals("play:kart",first.getString("actionId"));assertEquals("com.backrt.gameontv/.MainActivity",first.getString("activity"));assertEquals("android.resource://com.backrt.gameontv/123",first.getString("image"));assertFalse(s.has("background"));
+  JSONObject first=s.getJSONArray("items").getJSONObject(0);assertEquals("play:kart",first.getString("actionId"));assertEquals("com.backrt.gameontv/.HomeActivity",first.getString("activity"));assertEquals("android.resource://com.backrt.gameontv/123",first.getString("image"));assertFalse(s.has("background"));
  }
  @Test public void actionCannotInjectUrlsOrUnknownGames()throws Exception {
   JSONObject c=parse(catalog(1));assertEquals("kart",GameCatalog.actionGame(c,"play:kart"));

@@ -48,7 +48,7 @@ final class GameCatalog {
    JSONObject g=games.getJSONObject(i);String id=g.getString("id");
    items.put(new JSONObject().put("id",id).put("title",g.getString(zh?"title":"titleEn"))
     .put("subtitle",g.optString(zh?"description":"descriptionEn"))
-    .put("activity",packageName+"/.MainActivity").put("actionId","play:"+id));
+    .put("activity",packageName+"/.HomeActivity").put("actionId","play:"+id));
    if("kart".equals(id))items.getJSONObject(items.length()-1).put("image","android.resource://"+packageName+"/"+coverResource);
   }
   return new JSONObject().put("protocolMajor",1).put("snapshotId","games-"+Integer.toHexString(catalog.toString().hashCode()))

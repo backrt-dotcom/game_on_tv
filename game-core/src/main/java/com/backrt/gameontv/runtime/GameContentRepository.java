@@ -51,8 +51,7 @@ final class GameContentRepository {
                 JSONObject catalog = readJson(new AtomicFile(file)); GameListing.parse(catalog); return catalog;
             } catch (Exception ignored) { /* Bundled catalog below. */ }
         }
-        try (InputStream input = getClass().getClassLoader().getResourceAsStream("assets/game_base_catalog.json")) {
-            if (input == null) throw new IOException("Missing bundled game catalog");
+        try (InputStream input = context.getAssets().open("game_base_catalog.json")) {
             JSONObject catalog = new JSONObject(new String(GameNetwork.read(input, 128 * 1024), StandardCharsets.UTF_8));
             GameListing.parse(catalog);
             return catalog;
@@ -154,7 +153,8 @@ final class GameContentRepository {
         if (!manifest.hash.equalsIgnoreCase(hex(hash.digest()))) throw new IOException("Game hash mismatch");
         PackageInfo info = context.getPackageManager().getPackageArchiveInfo(file.getPath(), PackageManager.GET_SIGNATURES);
         if (info == null || !game.packageName.equals(info.packageName)
-                || info.getLongVersionCode() != manifest.version || !manifest.versionName.equals(info.versionName)
+                || (android.os.Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode) != manifest.version
+                || !manifest.versionName.equals(info.versionName)
                 || info.signatures == null || info.signatures.length != 1
                 || !certificate.equals(hex(MessageDigest.getInstance("SHA-256").digest(info.signatures[0].toByteArray()))))
             throw new IOException("Game identity or signer mismatch");

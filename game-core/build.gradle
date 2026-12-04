@@ -1,0 +1,18 @@
+plugins { id 'com.android.library' }
+
+android {
+    namespace 'com.backrt.gameontv.gamecore'
+    compileSdk 34
+    defaultConfig { minSdk 21 }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    api project(':api')
+    api project(':content-api')
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20180813'
+}

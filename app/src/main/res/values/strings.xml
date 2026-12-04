@@ -1,16 +1,16 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-  <string name="game_base_center">Games</string>
-  <string name="game_base_module_ready_to_download">Download the shared game foundation once, then download individual games from its catalog. No separate installation is needed.</string>
-  <string name="game_base_module_download">Download game</string>
+  <string name="game_base_center">Enhanced browser</string>
+  <string name="game_base_module_ready_to_download">Games use the system browser by default. Download the enhanced browser if this device needs it.</string>
+  <string name="game_base_module_download">Download enhanced browser</string>
   <string name="game_base_module_back">Back</string>
-  <string name="game_base_module_downloading">Downloading game module…</string>
-  <string name="game_base_module_checking">Checking for game component updates…</string>
-  <string name="game_base_module_installing">Preparing game component…</string>
+  <string name="game_base_module_downloading">Downloading enhanced browser…</string>
+  <string name="game_base_module_checking">Checking enhanced browser updates…</string>
+  <string name="game_base_module_installing">Preparing enhanced browser…</string>
   <string name="game_base_module_unavailable">The game download service is not configured in this build.</string>
   <string name="game_base_module_unsupported_abi">This TV processor is not supported by the game.</string>
   <string name="game_base_module_failed">Could not load the game component. Check the connection and try again.</string>
-  <string name="game_base_runtime_unsupported_android">This runtime game component currently requires Android 9 or later.</string>
+  <string name="game_base_runtime_unsupported_android">The enhanced browser requires Android 9 or later. Return to use the system browser.</string>
   <string name="game_base_module_retry">Try again</string>
   <string name="game_base_app_name">Game on TV</string>
   <string name="game_base_update_title">GameOnTV · App update</string>

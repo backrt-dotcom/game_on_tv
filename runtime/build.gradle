@@ -12,8 +12,8 @@ android {
         applicationId 'com.backrt.gameontv.runtime'
         minSdk 28
         targetSdk 34
-        versionCode = (project.findProperty('gameVersionCode') ?: '3').toInteger()
-        versionName = (project.findProperty('gameVersionName') ?: '1.0.2')
+        versionCode = (project.findProperty('gameVersionCode') ?: '4').toInteger()
+        versionName = (project.findProperty('gameVersionName') ?: '1.0.3')
     }
     splits {
         abi {
@@ -47,7 +47,8 @@ android {
 dependencies {
     compileOnly project(':api')
     testImplementation project(':api')
-    implementation project(':content-api')
+    compileOnly project(':game-core')
+    compileOnly project(':content-api')
     implementation 'org.mozilla.geckoview:geckoview:128.0.20240725162350'
     implementation 'org.mozilla.geckoview:geckoview-exoplayer2:128.0.20240725162350'
     implementation 'org.yaml:snakeyaml:2.2'
@@ -56,4 +57,5 @@ dependencies {
     testImplementation 'org.json:json:20180813'
 }
 
+// The enhanced process needs the same offline catalog when its plugin context is attached.
 android.sourceSets.main.assets.srcDir('../app/src/main/assets')

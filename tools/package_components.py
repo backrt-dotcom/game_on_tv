@@ -33,7 +33,7 @@ def main():
   with zipfile.ZipFile(file) as z:
    if 'lib/'+abi+'/libxul.so' not in z.namelist():raise ValueError('Engine ABI is missing')
   name='game_base_'+abi.replace('-','_')+'.apk';path=Path('releases/runtime')/str(m['versionCode'])/abi/name
-  m.update(hostPackageName=host['packageName'],hostApiVersion=3,minHostVersionCode=1,maxHostVersionCode=2147483647,abi=abi,plugin=export(file,path,name));write(Path('runtime')/abi/'manifest.json',m)
+  m.update(hostPackageName=host['packageName'],hostApiVersion=4,minHostVersionCode=2,maxHostVersionCode=2147483647,abi=abi,plugin=export(file,path,name));write(Path('runtime')/abi/'manifest.json',m)
  file=root/'kart/build/outputs/apk'/a.variant/('kart-'+a.variant+'.apk');m=identity(file)
  if m['packageName']!='com.backrt.gameontv.kart.plugin' or m['signingCertificateSha256']!=host['signingCertificateSha256']:raise ValueError('Wrong game identity/signer')
  with zipfile.ZipFile(file) as z:
