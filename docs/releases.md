@@ -36,7 +36,7 @@ forceUpdate/minSupportedVersionCode 会被校验兼容，但本游戏版本不�
 ## 3. 免安装组件更新
 
 ```powershell
-python tools/package_components.py --sdk $env:ANDROID_HOME --variant release --base-url https://raw.githubusercontent.com/backrt-dotcom/game_on_tv/update-manifest/gameontv/game-runtime/ --asset-base-url https://github.com/backrt-dotcom/game_on_tv/releases/download/gameontv-components-v1.0.3/ --out work/gameontv/components-github
+python tools/package_components.py --sdk $env:ANDROID_HOME --variant release --base-url https://raw.githubusercontent.com/backrt-dotcom/game_on_tv/update-manifest/gameontv/game-runtime/ --asset-base-url https://github.com/backrt-dotcom/game_on_tv/releases/download/gameontv-components-v1.0.4/ --out work/gameontv/components-github
 ```
 
 将输出的三个已签名 APK 暂存到一次性的 `codex/component-upload/<发布标签>` 分支的 `component-upload/`，
@@ -46,6 +46,7 @@ python tools/package_components.py --sdk $env:ANDROID_HOME --variant release --b
 随后将 `catalog.json`、`runtime/`、`games/`、`licenses/` 与 `THIRD_PARTY_NOTICES.md` 上传至
 `update-manifest` 分支的 `gameontv/game-runtime/`。manifest 里的 URL 直接指向 Release 附件。
 版本号及兼容范围来自真实组件；需要变更兼容契约时同步修改打包脚本。
+如果游戏插件源码和版本均未改变，发布时复用上一版 Release 的同一 APK，并按该文件重新核对清单大小与 SHA-256，避免同版本出现不同二进制。
 
 基础组件用 `-PgameVersionCode` / `-PgameVersionName`，赛车插件用 `-PkartVersionCode` / `-PkartVersionName`，
 主包用 `-PgameontvVersionCode` / `-PgameontvVersionName`。不可用同一版本号覆盖不同内容。

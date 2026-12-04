@@ -13,7 +13,9 @@
   <string name="game_base_runtime_unsupported_android">The enhanced browser requires Android 9 or later. Return to use the system browser.</string>
   <string name="game_base_module_retry">Try again</string>
   <string name="game_base_app_name">Game on TV</string>
-  <string name="game_base_update_title">GameOnTV · App update</string>
+  <string name="game_base_update_title">App update</string>
+  <string name="game_base_update_overline">GAME ON TV  /  UPDATE</string>
+  <string name="game_base_update_target">Available version %1$s</string>
   <string name="game_base_update_current">Current version %1$s</string>
   <string name="game_base_update_check">Check app updates</string>
   <string name="game_base_update_checking">Checking GitHub for updates…</string>

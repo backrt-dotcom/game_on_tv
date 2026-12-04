@@ -10,10 +10,10 @@ android {
     resourcePrefix 'game_base_'
     defaultConfig {
         applicationId 'com.backrt.gameontv.runtime'
-        minSdk 28
+        minSdk 26
         targetSdk 34
-        versionCode = (project.findProperty('gameVersionCode') ?: '4').toInteger()
-        versionName = (project.findProperty('gameVersionName') ?: '1.0.3')
+        versionCode = (project.findProperty('gameVersionCode') ?: '5').toInteger()
+        versionName = (project.findProperty('gameVersionName') ?: '1.0.4')
     }
     splits {
         abi {

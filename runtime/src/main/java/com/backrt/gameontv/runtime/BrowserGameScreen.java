@@ -1,14 +1,12 @@
 package com.backrt.gameontv.runtime;
 
 import android.app.Activity;
-import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.hardware.input.InputManager;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.InputDevice;
@@ -61,7 +59,6 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
     private FrameLayout root;
     private LanGameController controller;
     private LinearLayout connectionCard;
-    private InputManager inputManager;
     private boolean phoneConnected;
     private long lastExitBackAt;
     private boolean destroyed;
@@ -72,11 +69,6 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
             Log.w("GameOnTVGame", "Game page load timed out");
             showLoadError(root);
         }
-    };
-    private final InputManager.InputDeviceListener gamepadListener = new InputManager.InputDeviceListener() {
-        @Override public void onInputDeviceAdded(int deviceId) { updateConnectionCard(); }
-        @Override public void onInputDeviceRemoved(int deviceId) { updateConnectionCard(); }
-        @Override public void onInputDeviceChanged(int deviceId) { updateConnectionCard(); }
     };
     private TextView loadMessage;
     private TextView controllerMessage;
@@ -160,8 +152,6 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
         if (loading) { handler.removeCallbacks(loadTimeout); handler.postDelayed(loadTimeout, 25000); }
         handler.postDelayed(releaseStale, 500);
         startController();
-        inputManager = (InputManager) host.getSystemService(Context.INPUT_SERVICE);
-        if (inputManager != null) inputManager.registerInputDeviceListener(gamepadListener, handler);
         updateConnectionCard();
     }
 
@@ -199,10 +189,6 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
         started = false;
         handler.removeCallbacks(releaseStale);
         handler.removeCallbacks(loadTimeout);
-        if (inputManager != null) {
-            inputManager.unregisterInputDeviceListener(gamepadListener);
-            inputManager = null;
-        }
         if (controller != null) { controller.close(); controller = null; }
         for (String key : new HashSet<>(held)) input(key, false);
         if (session != null && session.isOpen()) session.setActive(false);
@@ -298,18 +284,7 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
 
     private void updateConnectionCard() {
         if (connectionCard == null) return;
-        boolean gamepad = false;
-        if (inputManager != null) for (int id : inputManager.getInputDeviceIds()) {
-            InputDevice device = inputManager.getInputDevice(id);
-            // Some TV remotes advertise SOURCE_JOYSTICK. Only a gamepad source
-            // proves that a dedicated controller is connected.
-            if (device != null && !device.isVirtual() &&
-                    (device.getSources() & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD) {
-                gamepad = true;
-                break;
-            }
-        }
-        connectionCard.setVisibility(phoneConnected || gamepad ? View.GONE : View.VISIBLE);
+        connectionCard.setVisibility(phoneConnected ? View.GONE : View.VISIBLE);
     }
 
     private void handleBack() {
@@ -405,10 +380,32 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
             return true;
         }
         if (event.getKeyCode() == KeyEvent.KEYCODE_MENU) return true;
+        if (inputPort != null) {
+            String key = remoteKey(event.getKeyCode());
+            if (key != null) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) input(key, true);
+                else if (event.getAction() == KeyEvent.ACTION_UP) input(key, false);
+                return true;
+            }
+        }
         if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
             lastExitBackAt = 0;
         }
         return false;
+    }
+
+    private static String remoteKey(int code) {
+        switch (code) {
+            case KeyEvent.KEYCODE_DPAD_UP: return "ArrowUp";
+            case KeyEvent.KEYCODE_DPAD_DOWN: return "ArrowDown";
+            case KeyEvent.KEYCODE_DPAD_LEFT: return "ArrowLeft";
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return "ArrowRight";
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER:
+            case KeyEvent.KEYCODE_BUTTON_A: return "Enter";
+            default: return null;
+        }
     }
 
     @Override public void destroy() {

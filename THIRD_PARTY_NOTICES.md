@@ -7,6 +7,8 @@
 | Mozilla GeckoView 128.0.20240725162350 | MPL 2.0 | 下载的 runtime 组件，未修改 Mozilla 源码 |
 | GeckoView ExoPlayer / AndroidX / Google Play Services FIDO | Apache 2.0 | 下载的 runtime 组件 |
 | ZXing Core 3.3.3 | Apache 2.0 | 局域网控制器二维码 |
+| AndroidAutoSize 1.2.1 | Apache 2.0 | 主应用屏幕尺寸适配 |
+| AndroidX ConstraintLayout 2.2.2 | Apache 2.0 | 游戏中心响应式布局 |
 | SnakeYAML 2.2 | Apache 2.0 | Gecko 配置依赖 |
 | Kotlin 标准库 | Apache 2.0 | Gecko 传递依赖 |
 

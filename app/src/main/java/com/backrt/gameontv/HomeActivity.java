@@ -35,7 +35,10 @@ public final class HomeActivity extends Activity {
         intent.putExtra(GameRuntimeEntry.API_BASE_EXTRA, RuntimeUpdates.apiBase(this));
         intent.putExtra(GameRuntimeEntry.CONTENT_BASE_EXTRA, RuntimeUpdates.backupBase(this));
         intent.putExtra(GameRuntimeEntry.BASE_VERSION_EXTRA, Math.max(1, GameRuntimeStore.version(this)));
-        EnhancedLauncher enhanced = Build.VERSION.SDK_INT >= 28 ? selected -> {
+        // Android 8–13 need the downloadable browser. Android 14+ uses the
+        // platform WebView; older releases cannot run this Gecko package.
+        EnhancedLauncher enhanced = BrowserPolicy.useDownloadedBrowser(
+                Build.VERSION.SDK_INT, GameRuntimeStore.abi() != null) ? selected -> {
             Intent setup = new Intent(this, MainActivity.class);
             if (selected != null) setup.putExtra(GameRuntimeEntry.GAME_ID_EXTRA, selected);
             startActivity(setup);

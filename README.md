@@ -1,6 +1,6 @@
 # Game on TV
 
-Game on TV 是独立的 Android TV 游戏应用，应用 ID 为 `com.backrt.gameontv`。启动后直接显示游戏中心，默认使用设备的系统 WebView；需要时可选择下载增强浏览器内核。单款游戏插件仍按原有方式下载到应用私有目录并校验，无需单独安装。
+Game on TV 是独立的 Android TV 游戏应用，应用 ID 为 `com.backrt.gameontv`。启动后直接显示游戏中心。Android 8–13 自动下载并使用增强浏览器内核；Android 14 起使用系统 WebView。单款游戏插件仍按原有方式下载到应用私有目录并校验，无需单独安装。
 
 ## 项目结构
 
@@ -9,12 +9,12 @@ Game on TV 是独立的 Android TV 游戏应用，应用 ID 为 `com.backrt.game
 | `app` | 主界面、系统 WebView、更新检查与 GHCP 内容服务 |
 | `api`、`content-api` | 主包、运行组件和游戏插件之间的契约 |
 | `game-core` | 游戏中心、目录、单款游戏插件加载与局域网控制器 |
-| `runtime` | 可选的 GeckoView 增强浏览器内核 |
+| `runtime` | 按系统版本下载的 GeckoView 浏览器内核 |
 | `kart` | 卡丁车插件及手机控制页面 |
 | `tools` | 工程检查、更新清单与组件打包工具 |
 | `docs` | 协议、发布与验证说明 |
 
-主包支持 Android 5.0（API 21）起；增强浏览器内核需要 Android 9（API 28）起。游戏画面及素材从远程游戏网站加载。系统 WebView 不可用或对某款游戏兼容性不足时，可在游戏中心选用增强内核。
+主包支持 Android 5.0（API 21）起；增强浏览器内核需要 Android 8.0（API 26）起。Android 5–7 使用系统 WebView。界面按 960×540 dp 的电视设计尺寸使用 AndroidAutoSize 缩放，并用 AndroidX ConstraintLayout 处理控件约束与遥控焦点。游戏画面及素材从远程游戏网站加载。
 
 ## 构建与检查
 

@@ -13,7 +13,9 @@
   <string name="game_base_runtime_unsupported_android">增强内核需要 Android 9 或更高版本，可返回使用系统浏览器</string>
   <string name="game_base_module_retry">重试</string>
   <string name="game_base_app_name">Game on TV</string>
-  <string name="game_base_update_title">Game on TV · 应用更新</string>
+  <string name="game_base_update_title">应用更新</string>
+  <string name="game_base_update_overline">GAME ON TV  /  应用更新</string>
+  <string name="game_base_update_target">可更新至 %1$s</string>
   <string name="game_base_update_current">当前版本 %1$s</string>
   <string name="game_base_update_check">检查应用更新</string>
   <string name="game_base_update_checking">正在检查 GitHub 更新…</string>

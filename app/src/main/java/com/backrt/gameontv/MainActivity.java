@@ -48,7 +48,7 @@ public final class MainActivity extends Activity {
         returningFromGame=state!=null&&state.getBoolean("game_base_returning",false);
         buildUi();
         AppUpdater.checkInBackground(this);
-        if (Build.VERSION.SDK_INT < 28) {
+        if (Build.VERSION.SDK_INT < 26) {
             status.setText(R.string.game_base_runtime_unsupported_android);
             action.setVisibility(View.GONE);
             return;
@@ -62,7 +62,7 @@ public final class MainActivity extends Activity {
         super.onNewIntent(intent);returningFromGame=false;setIntent(intent);RuntimeUpdates.configure(this,intent);
         String requested = GameCatalog.actionGame(this,intent.getStringExtra(GameCatalog.ACTION_ID));
         if (requested != null) intent.putExtra(GameRuntimeEntry.GAME_ID_EXTRA,requested);
-        if(Build.VERSION.SDK_INT>=28 && (GameRuntimeStore.ready(this)||intent.getStringExtra(GameRuntimeEntry.GAME_ID_EXTRA)!=null)) prepare();
+        if(Build.VERSION.SDK_INT>=26 && (GameRuntimeStore.ready(this)||intent.getStringExtra(GameRuntimeEntry.GAME_ID_EXTRA)!=null)) prepare();
     }
 
     @Override protected void onResume() { super.onResume();if(returningFromGame)finish(); }

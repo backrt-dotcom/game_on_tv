@@ -1,6 +1,6 @@
 package com.backrt.gameontv.runtime;
 
-/** Opens the optional browser package for the selected game. */
+/** Routes a selected game through the downloadable browser on older Android. */
 public interface EnhancedLauncher {
     void launch(String gameId);
 }

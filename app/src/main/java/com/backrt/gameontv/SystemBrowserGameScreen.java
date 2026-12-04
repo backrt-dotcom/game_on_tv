@@ -19,12 +19,14 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.util.TypedValue;
 import com.backrt.gameontv.api.GameRuntimeEntry;
 import com.backrt.gameontv.content.GameContentEntry;
 import com.backrt.gameontv.runtime.LanGameController;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
+import me.jessyan.autosize.AutoSize;
 import org.json.JSONObject;
 import java.io.IOException;
 import java.security.SecureRandom;
@@ -43,6 +45,7 @@ final class SystemBrowserGameScreen implements GameRuntimeEntry {
     private LanGameController controller;
     private boolean started, destroyed, loaded, pageFailed, phoneConnected;
     private long lastExitBackAt;
+    private float viewportScale;
 
     SystemBrowserGameScreen(GameContentEntry entry, ClassLoader contentLoader, Runnable exit) {
         this.entry = entry;
@@ -55,6 +58,11 @@ final class SystemBrowserGameScreen implements GameRuntimeEntry {
         host.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         host.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        // Keep the web game's own viewport at the device density. AutoSize is
+        // applied to the native game center, not to the third-party HTML game.
+        AutoSize.cancelAdapt(host);
+        android.util.DisplayMetrics metrics = host.getResources().getDisplayMetrics();
+        viewportScale = metrics.widthPixels / metrics.density / 960f;
         root = new FrameLayout(host);
         root.setBackgroundColor(0xff0d1326);
         browser = new WebView(host);
@@ -66,6 +74,7 @@ final class SystemBrowserGameScreen implements GameRuntimeEntry {
         browser.getSettings().setMediaPlaybackRequiresUserGesture(false);
         browser.getSettings().setUseWideViewPort(true);
         browser.getSettings().setLoadWithOverviewMode(true);
+        browser.setInitialScale(Math.round(viewportScale * 100));
         browser.setWebViewClient(new WebViewClient() {
             @Override public void onPageStarted(WebView view, String url, Bitmap icon) {
                 loaded = false;
@@ -75,6 +84,10 @@ final class SystemBrowserGameScreen implements GameRuntimeEntry {
             @Override public void onPageFinished(WebView view, String url) {
                 if (destroyed || view != browser) return;
                 if (!pageFailed) {
+                    String scale = Float.toString(viewportScale);
+                    browser.evaluateJavascript("(function(){var m=document.querySelector('meta[name=viewport]');if(m)m.content='width=960, initial-scale="
+                            + scale + ", minimum-scale=" + scale + ", maximum-scale=" + scale
+                            + ", user-scalable=no, viewport-fit=cover';})()", null);
                     loaded = true;
                     if (message != null) message.setVisibility(View.GONE);
                     browser.requestFocus();
@@ -258,13 +271,18 @@ final class SystemBrowserGameScreen implements GameRuntimeEntry {
             browser.destroy();
             browser = null;
         }
-        if (host != null) host.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (host != null) {
+            AutoSize.autoConvertDensityOfGlobal(host);
+            host.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
     }
 
-    private int dp(int value) { return Math.round(value * host.getResources().getDisplayMetrics().density); }
+    private int dp(int value) {
+        return Math.round(value * host.getResources().getDisplayMetrics().widthPixels / 960f);
+    }
     private TextView label(String text, int size) {
         TextView view = new TextView(host);
-        view.setText(text); view.setTextSize(size); view.setTextColor(Color.WHITE);
+        view.setText(text); view.setTextSize(TypedValue.COMPLEX_UNIT_PX, dp(size)); view.setTextColor(Color.WHITE);
         return view;
     }
     private Bitmap qrCode(String url) {

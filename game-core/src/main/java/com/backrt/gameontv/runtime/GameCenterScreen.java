@@ -13,6 +13,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.util.Log;
+import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.constraintlayout.widget.ConstraintSet;
 import com.backrt.gameontv.api.GameRuntimeEntry;
 import java.util.List;
 import java.util.Locale;
@@ -35,6 +37,7 @@ public final class GameCenterScreen implements GameRuntimeEntry {
     private String selected;
     private String requestedGame;
     private boolean chinese;
+    private int sidePadding;
 
     public GameCenterScreen(GameBrowserFactory browserFactory, EnhancedLauncher enhancedLauncher) {
         this.browserFactory = browserFactory;
@@ -68,47 +71,71 @@ public final class GameCenterScreen implements GameRuntimeEntry {
         root = new FrameLayout(host);
         root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{0xff06101c, 0xff183646, 0xff0b1426}));
-        LinearLayout content = new LinearLayout(host);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(48), dp(32), dp(48), dp(28));
-        LinearLayout top = new LinearLayout(host);top.setGravity(Gravity.CENTER_VERTICAL);top.setClipChildren(false);top.setClipToPadding(false);
+        int widthDp = Math.round(host.getResources().getDisplayMetrics().widthPixels
+                / host.getResources().getDisplayMetrics().density);
+        boolean compact = widthDp < 720;
+        sidePadding = compact ? 24 : 48;
+        ConstraintLayout content = new ConstraintLayout(host);
+        content.setPadding(dp(sidePadding), dp(compact ? 20 : 32), dp(sidePadding), dp(compact ? 18 : 28));
+        content.setClipChildren(false);
+        content.setClipToPadding(false);
+        LinearLayout top = new LinearLayout(host);
+        top.setId(View.generateViewId());
+        top.setOrientation(compact ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setClipChildren(false);
+        top.setClipToPadding(false);
         TextView brand = label("Game on TV  /  " + text("游戏", "Games"), 16, false);
-        brand.setTextColor(0xff9bb7c9);top.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+        brand.setTextColor(0xff9bb7c9);
+        top.addView(brand, new LinearLayout.LayoutParams(compact ? -1 : 0, -2, compact ? 0 : 1));
         TextView update = label(text("应用更新", "App updates"),16,false);
         update.setPadding(dp(18),dp(9),dp(18),dp(9));update.setBackground(background(false));update.setFocusable(true);update.setClickable(true);
         update.setOnFocusChangeListener((v,focus)->{update.setBackground(background(focus));update.setTextColor(focus?0xff101b27:Color.WHITE);});
         update.setOnClickListener(v->host.startActivity(new android.content.Intent().setClassName(host.getPackageName(),host.getPackageName()+".AppUpdateActivity")));
         top.addView(update);
-        if (enhancedLauncher != null) {
-            TextView enhanced = label(text("增强内核（可选）", "Enhanced browser (optional)"),16,false);
-            enhanced.setPadding(dp(18),dp(9),dp(18),dp(9));
-            enhanced.setBackground(background(false));enhanced.setFocusable(true);enhanced.setClickable(true);
-            enhanced.setOnFocusChangeListener((v,focus)->{
-                enhanced.setBackground(background(focus));enhanced.setTextColor(focus?0xff101b27:Color.WHITE);
-            });
-            enhanced.setOnClickListener(v->enhancedLauncher.launch(selected));
-            top.addView(enhanced);
-        }
         content.addView(top);
         TextView title = label(text("游戏中心", "Games"), 34, true);
-        LinearLayout.LayoutParams heading = new LinearLayout.LayoutParams(-1, -2);
-        heading.topMargin = dp(12); content.addView(title, heading);
-        status = label(text("选择游戏后下载 · 默认使用系统浏览器", "Download games on demand · System browser by default"), 16, false);
+        title.setId(View.generateViewId());
+        content.addView(title);
+        status = label(text("选择游戏后下载并打开", "Select a game to download and play"), 16, false);
+        status.setId(View.generateViewId());
         status.setTextColor(0xffb6c6d6);
-        status.setPadding(0, dp(8), 0, dp(4)); content.addView(status);
+        content.addView(status);
         ScrollView scroll = new ScrollView(host);
+        scroll.setId(View.generateViewId());
         scroll.setClipToPadding(false); scroll.setClipChildren(false);
-        scroll.setPadding(dp(12), dp(24), dp(12), dp(24));
+        scroll.setPadding(dp(12), dp(12), dp(12), dp(12));
         cards = new GridLayout(host); cards.setColumnCount(3);
         cards.setClipChildren(false); cards.setClipToPadding(false);
-        scroll.addView(cards); content.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        content.addView(label(text("确定：打开游戏    返回：回到桌面", "OK: Open game    Back: Return to launcher"), 14, false));
+        scroll.addView(cards); content.addView(scroll);
+        TextView footer = label(text("确定：打开游戏    返回：回到桌面", "OK: Open game    Back: Return to launcher"), 14, false);
+        footer.setId(View.generateViewId());
+        content.addView(footer);
+        ConstraintSet constraints = new ConstraintSet();
+        constraints.clone(content);
+        for (View view : new View[]{top, title, status, scroll, footer}) {
+            constraints.connect(view.getId(), ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START);
+            constraints.connect(view.getId(), ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END);
+            constraints.constrainWidth(view.getId(), ConstraintSet.MATCH_CONSTRAINT);
+        }
+        constraints.connect(top.getId(), ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP);
+        constraints.connect(title.getId(), ConstraintSet.TOP, top.getId(), ConstraintSet.BOTTOM, dp(12));
+        constraints.connect(status.getId(), ConstraintSet.TOP, title.getId(), ConstraintSet.BOTTOM, dp(8));
+        constraints.connect(scroll.getId(), ConstraintSet.TOP, status.getId(), ConstraintSet.BOTTOM, dp(8));
+        constraints.connect(scroll.getId(), ConstraintSet.BOTTOM, footer.getId(), ConstraintSet.TOP, dp(8));
+        constraints.constrainHeight(scroll.getId(), ConstraintSet.MATCH_CONSTRAINT);
+        constraints.connect(footer.getId(), ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM);
+        constraints.applyTo(content);
         root.addView(content, new FrameLayout.LayoutParams(-1, -1)); host.setContentView(root);
     }
 
     private void render(List<GameListing> games) {
         cards.removeAllViews();
-        int width = Math.max(dp(160), (host.getResources().getDisplayMetrics().widthPixels - dp(168)) / 3);
+        int available = host.getResources().getDisplayMetrics().widthPixels
+                - dp(2 * sidePadding + 24);
+        int columns = Math.max(1, Math.min(3, available / dp(258)));
+        int width = Math.max(dp(160), (available - columns * dp(18)) / columns);
+        cards.setColumnCount(columns);
         for (GameListing game : games) {
             LinearLayout card = new LinearLayout(host);
             card.setTag(game.id);
@@ -143,6 +170,10 @@ public final class GameCenterScreen implements GameRuntimeEntry {
 
     private void open(GameListing game) {
         if (busy || repository == null) return;
+        if (enhancedLauncher != null) {
+            enhancedLauncher.launch(game.id);
+            return;
+        }
         busy = true;
         status.setText(text("正在检查游戏组件…", "Checking game plugin…"));
         worker.execute(() -> {
@@ -158,7 +189,7 @@ public final class GameCenterScreen implements GameRuntimeEntry {
                     } catch (Throwable failed) {
                         Log.e("GameOnTVGame", "Unable to start game", failed);
                         closeBrowser(); host.setContentView(root);
-                        status.setText(text("游戏启动失败，可选增强内核后重试", "Unable to start game. Try the optional enhanced browser."));
+                        status.setText(text("游戏启动失败，请重试", "Unable to start game. Please try again."));
                     }
                 });
             } catch (Exception failed) {
