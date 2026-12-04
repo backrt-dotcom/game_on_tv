@@ -40,7 +40,7 @@ def main():
   if any(n.startswith('lib/') for n in z.namelist()):raise ValueError('Game must not duplicate the native engine')
  name='game_kart.apk';path=Path('releases/games/kart')/str(m['versionCode'])/name
  m.update(id='kart',entryClass='com.backrt.gameontv.kart.KartGamePlugin',baseApiVersion=1,minBaseVersionCode=1,maxBaseVersionCode=2147483647,plugin=export(file,path,name));write(Path('games/kart/manifest.json'),m)
- catalog=json.loads((root/'app/src/main/assets/game_base_catalog.json').read_text());write(Path('catalog.json'),catalog)
+ catalog=json.loads((root/'app/src/main/assets/game_base_catalog.json').read_text(encoding='utf-8'));write(Path('catalog.json'),catalog)
  notices=out/'licenses';notices.mkdir(parents=True,exist_ok=True)
  for source in [root/'LICENSE',root/'licenses/Mozilla-MPL-2.0.txt',root/'licenses/Apache-2.0.txt']:
   shutil.copyfile(source,notices/source.name)
