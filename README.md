@@ -27,12 +27,6 @@ python -m unittest discover -s tools -p 'test_*.py'
 
 Debug 主包输出在 `app/build/outputs/apk/debug/app-debug.apk`。Linux/macOS 使用 `bash ./gradlew`。
 
-## 签名
-
-正式签名从本地忽略的 `keys/signing.properties` 读取，也可用 `-PgameontvSigningProperties=/private/signing.properties` 指定。`storeFile` 相对该配置文件所在目录。主包、运行组件和插件必须使用同一证书；不要将 Debug 组件用于正式主包。
-
-本项目的新签名密钥已在当前工作区生成于 `keys/game-on-tv-release.p12`，密码保存在 `keys/signing.properties`。这两个文件均被 Git 忽略。发布前请自行安全备份；丢失密钥将无法以相同应用 ID 为现有安装升级。正式构建命令见 [发布步骤](docs/releases.md)。
-
 ## 更新与发布
 
 主应用更新清单：`https://raw.githubusercontent.com/backrt-dotcom/game_on_tv/update-manifest/gameontv/config.json`。
