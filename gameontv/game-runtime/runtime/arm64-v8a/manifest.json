@@ -1,7 +1,7 @@
 {
   "packageName": "com.backrt.gameontv.runtime",
-  "versionCode": 4,
-  "versionName": "1.0.3",
+  "versionCode": 5,
+  "versionName": "1.0.4",
   "signingCertificateSha256": "f1fdefbecd440a9a197f23e5632b0cb4769878d5adb99c0a2f4c09c1c1dbc0ac",
   "hostPackageName": "com.backrt.gameontv",
   "hostApiVersion": 4,
@@ -10,8 +10,8 @@
   "abi": "arm64-v8a",
   "plugin": {
     "name": "game_base_arm64_v8a.apk",
-    "url": "https://github.com/backrt-dotcom/game_on_tv/releases/download/gameontv-components-v1.0.3/game_base_arm64_v8a.apk",
-    "sizeBytes": 85119946,
-    "sha256": "56cc8a322c0d0519af061a0942babf119d5156b36641c1f08bdc5ff5f08d8c7d"
+    "url": "https://github.com/backrt-dotcom/game_on_tv/releases/download/gameontv-components-v1.0.4/game_base_arm64_v8a.apk",
+    "sizeBytes": 79233838,
+    "sha256": "ac5cc5a9e74a407d17495275ca7407f0f74bb16396215fc5a19d3bc6fd25bcff"
   }
 }
