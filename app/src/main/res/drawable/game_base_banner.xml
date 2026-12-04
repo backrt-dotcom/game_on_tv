@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><gradient android:startColor="#101A32" android:endColor="#244A61" android:angle="0"/></shape></item>
+    <item android:width="80dp" android:height="80dp" android:gravity="center" android:drawable="@drawable/game_base_icon"/>
+</layer-list>

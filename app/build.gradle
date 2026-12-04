@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+def secrets = new Properties()
+def signingFile = rootProject.file(project.findProperty('gameontvSigningProperties') ?: 'keys/signing.properties')
+if (signingFile.exists()) signingFile.withInputStream { secrets.load(it) }
+def literal = { value -> '"' + value.toString().replace('\\','\\\\').replace('"','\\"') + '"' }
+android {
+ namespace 'com.backrt.gameontv'
+ compileSdk 34
+ resourcePrefix 'game_base_'
+ defaultConfig {
+  applicationId 'com.backrt.gameontv'; minSdk 21; targetSdk 34
+  versionCode = (project.findProperty('gameontvVersionCode') ?: '1').toInteger()
+  versionName = (project.findProperty('gameontvVersionName') ?: '1.0.0')
+  buildConfigField 'String','GITHUB_COMPONENT_BASE_URL',literal('https://raw.githubusercontent.com/backrt-dotcom/game_on_tv/update-manifest/gameontv/game-runtime/')
+ }
+ buildFeatures { buildConfig true }
+ signingConfigs { production {
+  if (!secrets.isEmpty()) {
+   storeFile new File(signingFile.parentFile,secrets.getProperty('storeFile'))
+   storePassword secrets.getProperty('storePassword'); keyAlias secrets.getProperty('keyAlias'); keyPassword secrets.getProperty('keyPassword')
+  }
+ } }
+ buildTypes { release { signingConfig signingConfigs.production } }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation project(':api'); testImplementation 'junit:junit:4.13.2'; testImplementation 'org.json:json:20180813' }

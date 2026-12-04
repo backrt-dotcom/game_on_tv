@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="game_base_center">Games</string>
+  <string name="game_base_module_ready_to_download">Download the shared game foundation once, then download individual games from its catalog. No separate installation is needed.</string>
+  <string name="game_base_module_download">Download game</string>
+  <string name="game_base_module_back">Back</string>
+  <string name="game_base_module_downloading">Downloading game module…</string>
+  <string name="game_base_module_checking">Checking for game component updates…</string>
+  <string name="game_base_module_installing">Preparing game component…</string>
+  <string name="game_base_module_unavailable">The game download service is not configured in this build.</string>
+  <string name="game_base_module_unsupported_abi">This TV processor is not supported by the game.</string>
+  <string name="game_base_module_failed">Could not load the game component. Check the connection and try again.</string>
+  <string name="game_base_runtime_unsupported_android">This runtime game component currently requires Android 9 or later.</string>
+  <string name="game_base_module_retry">Try again</string>
+  <string name="game_base_app_name">Game on TV</string>
+  <string name="game_base_update_title">GameOnTV · App update</string>
+  <string name="game_base_update_current">Current version %1$s</string>
+  <string name="game_base_update_check">Check app updates</string>
+  <string name="game_base_update_checking">Checking GitHub for updates…</string>
+  <string name="game_base_update_latest">Your app is up to date</string>
+  <string name="game_base_update_available">Version %1$s is available</string>
+  <string name="game_base_update_download">Download update</string>
+  <string name="game_base_update_downloading">Downloading update from GitHub…</string>
+  <string name="game_base_update_ready">Download verified. Ready to install.</string>
+  <string name="game_base_update_install">Install update</string>
+  <string name="game_base_update_unavailable">GitHub update information is unavailable. Please try again later.</string>
+  <string name="game_base_update_failed">Update download or verification failed. Please retry.</string>
+  <string name="game_base_update_install_failed">Unable to open the installer. Check install permission and retry.</string>
+</resources>

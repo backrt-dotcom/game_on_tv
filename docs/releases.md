@@ -1,0 +1,54 @@
+# GitHub 发布步骤
+
+Game on TV 的应用与组件更新使用本仓库 GitHub Release 和 `update-manifest` 分支。源码推送不会自动上传 APK 或发布更新清单。
+
+## 1. 正式构建
+
+根目录、JDK 17、SDK 34：
+
+```powershell
+./gradlew.bat --no-daemon :app:assembleRelease :runtime:assembleRelease :kart:assembleRelease
+```
+
+签名默认读取本地忽略的 `keys/signing.properties`，也可用 `-PgameontvSigningProperties` 指定。
+所有 APK 必须同一证书，不接受 Debug 组件搭配正式主包。
+
+## 2. 主应用更新
+
+```powershell
+python tools/package_app_update.py --sdk $env:ANDROID_HOME --out work/gameontv/github
+```
+
+脚本从实际 APK 提取包名、版本、minSdk、证书，计算实际大小、SHA-256；拒绝错误包名与 Debug 包。
+输出：
+
+- `work/gameontv/github/update-manifest/gameontv/config.json`
+- `work/gameontv/github/release-assets/gameontv-v<版本>/gameontv-<版本>.apk`
+
+先将 APK 上传同仓库 `gameontv-v<版本>` Release，再把配置上传 `update-manifest` 分支的 `gameontv/config.json`。
+应用请求：`https://raw.githubusercontent.com/backrt-dotcom/game_on_tv/update-manifest/gameontv/config.json`。
+不要复用其他应用的包名、版本号或签名证书。
+
+配置字段保持原更新格式：versionCode、versionName、packageName、url、sha256、signingCertificateSha256、minSdk、sizeBytes、forceUpdate、minSupportedVersionCode。
+只有更新版本会开放下载；大小、hash、版本和签名验证完成后，才会把只读 content URI 交给系统安装器。
+forceUpdate/minSupportedVersionCode 会被校验兼容，但本游戏版本不以它们锁住用户或禁止返回。
+
+## 3. 免安装组件更新
+
+```powershell
+python tools/package_components.py --sdk $env:ANDROID_HOME --variant release --base-url https://raw.githubusercontent.com/backrt-dotcom/game_on_tv/update-manifest/gameontv/game-runtime/ --asset-base-url https://github.com/backrt-dotcom/game_on_tv/releases/download/gameontv-components-v1.0.2/ --out work/gameontv/components-github
+```
+
+先把输出的 `release-assets/` 中三个 APK 上传到指定组件 Release；再把 catalog.json、runtime/、games/ 上传至
+`update-manifest` 分支的 `gameontv/game-runtime/`，同时保留随附的许可证。manifest 里的 URL 会直接指向 Release 附件，
+不会把大 APK 塞进 Git 历史。版本号及兼容范围来自真实组件；需要变更兼容契约时同步修改打包脚本。
+
+基础组件用 `-PgameVersionCode` / `-PgameVersionName`，赛车插件用 `-PkartVersionCode` / `-PkartVersionName`，
+主包用 `-PgameontvVersionCode` / `-PgameontvVersionName`。不可用同一版本号覆盖不同内容。
+新增游戏还需在目录、模块及脚本中明确注册，现有脚本只发布 kart。
+
+## 4. 发布后验收
+
+确认两个 GitHub raw 配置可公开获取、附件下载完成后的 SHA-256 一致，再验证应用检查、下载和系统升级。
+组件需另测首次真实下载和独立升级，组件始终不走系统安装。
+不要仅以本地打包成功宣称线上可用。ARM64 与较新 Android 系统仍需实机兼容测试。

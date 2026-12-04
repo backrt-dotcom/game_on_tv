@@ -1,0 +1,15 @@
+GenTV TV third-party notices
+
+GenTV TV is copyright (c) 2026 Elaine-Lynn and the GenTV contributors and contains modified MIT-licensed work from cleanyourtv (https://github.com/Gathin23/cleanyourtv), copyright (c) 2026 Gathin. See LICENSE.
+
+AndroidX components are distributed under the Apache License 2.0. See Apache-2.0.txt.
+
+ExoPlayer 2.19.1 (https://github.com/google/ExoPlayer) is used for local video wallpaper playback and distributed under the Apache License 2.0. See Apache-2.0.txt.
+
+ZXing Core 3.3.3 (https://github.com/zxing/zxing) is used to generate the LAN wallpaper transfer QR code and distributed under the Apache License 2.0. See Apache-2.0.txt.
+
+Outfit is copyright The Outfit Project Authors, under SIL Open Font License 1.1. See Outfit-OFL.txt.
+
+Redistribute the standalone TV APK with these notice and licence files. The GenTV phone application includes the notices for its embedded TV APK in its own assets/licenses directory.
+
+Aerial video catalogue URLs and labels are derived from aerial-tv (https://github.com/pengchujin/aerial-tv), copyright (c) 2026 pengchujin, MIT licence (licenses/aerial-tv-MIT.txt). Videos are streamed from Apple, are not bundled, and remain the property of their respective rights holders.

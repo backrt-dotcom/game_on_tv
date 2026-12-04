@@ -1,0 +1,1 @@
+<resources><style name="game_base_theme" parent="android:style/Theme.Material.NoActionBar.Fullscreen"><item name="android:fontFamily">sans</item><item name="android:windowBackground">#09111F</item><item name="android:colorAccent">#86DCED</item><item name="android:windowActionModeOverlay">true</item></style></resources>
