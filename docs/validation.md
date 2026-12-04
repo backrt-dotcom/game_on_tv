@@ -18,6 +18,7 @@ Game on TV 从独立游戏源码初始化。旧项目的实机、宿主联动和
 - 主界面接入 AndroidAutoSize 1.2.1，以 960×540 dp 为电视基准。Android 14 Google TV Streamer 上切换 1920×1080 和 1280×720 后分别重启应用，游戏中心与应用更新弹窗均完整显示；弹窗主按钮默认获得焦点，方向左键可切到返回按钮。设备将 3840×2160 的 `wm size` 请求限制为 1920×1080，因此未完成真实 4K 应用画面验证。
 - Android 14 上游戏中心不再显示增强内核入口，选择卡丁车进入系统 WebView；二维码默认显示。720p 游戏页仍显示三种竞速模式和完整步骤栏，遥控器确定键进入车手选择。游戏页原生控制层按屏幕宽度缩放，WebView 使用 960 CSS 像素的电视视口。返回操作可退回游戏中心，主界面布局恢复正常。
 - 浏览器选择策略的单元测试覆盖 API 25、26、33、34 和不支持的 CPU ABI：Android 8–13 的支持 ABI 自动进入增强内核下载流程，Android 14 起使用系统 WebView；Android 5–7 受 GeckoView 最低 API 26 限制使用系统 WebView。低版本分支尚无相应实机验证。
+- `gameontv-v1.0.2` 与 `gameontv-components-v1.0.4` 已由 GitHub Actions 发布；四个公开 APK 附件重新下载后的 SHA-256 与正式包一致。`update-manifest` 分支公开清单指向主包 versionCode 3、运行组件 versionCode 5 和未变更的卡丁车 versionCode 2。Android 14 实机打开“应用更新”显示当前已是最新版，遥控器焦点正常。
 
 ## 发布前待验证
 
