@@ -10,10 +10,10 @@ android {
     resourcePrefix 'game_kart_'
     defaultConfig {
         applicationId 'com.backrt.gameontv.kart.plugin'
-        minSdk 28
+        minSdk 21
         targetSdk 34
-        versionCode = (project.findProperty('kartVersionCode') ?: '1').toInteger()
-        versionName = (project.findProperty('kartVersionName') ?: '1.0.0')
+        versionCode = (project.findProperty('kartVersionCode') ?: '2').toInteger()
+        versionName = (project.findProperty('kartVersionName') ?: '1.0.1')
     }
     signingConfigs {
         production {

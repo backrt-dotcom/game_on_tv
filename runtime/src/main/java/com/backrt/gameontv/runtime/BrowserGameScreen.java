@@ -63,7 +63,6 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
     private LinearLayout connectionCard;
     private InputManager inputManager;
     private boolean phoneConnected;
-    private boolean returnedToGameHome;
     private long lastExitBackAt;
     private boolean destroyed;
     private boolean started;
@@ -218,6 +217,11 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
                             @Override public void onConnect(WebExtension.Port port) {
                                 inputPort = port;
                                 port.setDelegate(new WebExtension.PortDelegate() {
+                                    @Override public void onPortMessage(Object message, WebExtension.Port source) {
+                                        if (source == inputPort && message instanceof JSONObject
+                                                && "backRoot".equals(((JSONObject) message).optString("type")))
+                                            confirmExit();
+                                    }
                                     @Override public void onDisconnect(WebExtension.Port disconnected) {
                                         if (inputPort == disconnected) inputPort = null;
                                     }
@@ -310,13 +314,21 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
 
     private void handleBack() {
         if (session == null) { exit.run(); return; }
-        if (!returnedToGameHome) {
-            returnedToGameHome = true;
-            lastExitBackAt = 0;
-            session.loadUri(entry.entryUrl());
-            Toast.makeText(host, "已返回游戏主页", Toast.LENGTH_SHORT).show();
-            return;
+        if (inputPort != null) {
+            try {
+                JSONObject message = new JSONObject();
+                message.put("action", "back");
+                inputPort.postMessage(message);
+                return;
+            } catch (JSONException | IllegalStateException error) {
+                Log.w("GameOnTVGame", "Web back bridge failed", error);
+            }
         }
+        input("Escape", true);
+        input("Escape", false);
+    }
+
+    private void confirmExit() {
         long now = SystemClock.elapsedRealtime();
         if (now - lastExitBackAt <= 2200) { exit.run(); return; }
         lastExitBackAt = now;
@@ -340,7 +352,6 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
             return;
         }
         if (down) {
-            returnedToGameHome = false;
             lastExitBackAt = 0;
             lastPress.put(key, SystemClock.elapsedRealtime());
             if (!held.add(key)) return;
@@ -395,7 +406,6 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
         }
         if (event.getKeyCode() == KeyEvent.KEYCODE_MENU) return true;
         if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
-            returnedToGameHome = false;
             lastExitBackAt = 0;
         }
         return false;

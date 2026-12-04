@@ -52,19 +52,21 @@ public final class LanGameController implements Closeable {
 
     public static String localAddress() {
         try {
-            String fallback = null;
+            String ethernet = null, fallback = null;
             for (NetworkInterface nic : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 String name = nic.getName().toLowerCase(Locale.ROOT);
                 if (!nic.isUp() || nic.isLoopback() || name.startsWith("tun") || name.startsWith("ppp")
                         || name.startsWith("rmnet")) continue;
                 for (InetAddress address : Collections.list(nic.getInetAddresses())) {
                     if (!(address instanceof Inet4Address) || !address.isSiteLocalAddress()) continue;
-                    if (name.startsWith("wlan") || name.startsWith("eth") || name.startsWith("en"))
+                    if (name.startsWith("wlan"))
                         return address.getHostAddress();
+                    if ((name.startsWith("eth") || name.startsWith("en")) && ethernet == null)
+                        ethernet = address.getHostAddress();
                     if (fallback == null) fallback = address.getHostAddress();
                 }
             }
-            return fallback;
+            return ethernet != null ? ethernet : fallback;
         } catch (Exception ignored) { return null; }
     }
 

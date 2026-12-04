@@ -1,16 +1,11 @@
 package com.backrt.gameontv;
 
 import android.app.Activity;
-import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
-import android.hardware.input.InputManager;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Gravity;
-import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -40,21 +35,14 @@ final class SystemBrowserGameScreen implements GameRuntimeEntry {
     private final GameContentEntry entry;
     private final ClassLoader contentLoader;
     private final Runnable exit;
-    private final Handler handler = new Handler(Looper.getMainLooper());
     private Activity host;
     private FrameLayout root;
     private WebView browser;
     private TextView message;
     private LinearLayout connectionCard;
     private LanGameController controller;
-    private InputManager inputManager;
-    private boolean started, destroyed, loaded, pageFailed, phoneConnected, returnedToGameHome;
+    private boolean started, destroyed, loaded, pageFailed, phoneConnected;
     private long lastExitBackAt;
-    private final InputManager.InputDeviceListener gamepadListener = new InputManager.InputDeviceListener() {
-        @Override public void onInputDeviceAdded(int id) { updateConnectionCard(); }
-        @Override public void onInputDeviceRemoved(int id) { updateConnectionCard(); }
-        @Override public void onInputDeviceChanged(int id) { updateConnectionCard(); }
-    };
 
     SystemBrowserGameScreen(GameContentEntry entry, ClassLoader contentLoader, Runnable exit) {
         this.entry = entry;
@@ -133,8 +121,6 @@ final class SystemBrowserGameScreen implements GameRuntimeEntry {
         started = true;
         browser.onResume();
         startController();
-        inputManager = (InputManager) host.getSystemService(Context.INPUT_SERVICE);
-        if (inputManager != null) inputManager.registerInputDeviceListener(gamepadListener, handler);
         updateConnectionCard();
     }
 
@@ -188,16 +174,7 @@ final class SystemBrowserGameScreen implements GameRuntimeEntry {
 
     private void updateConnectionCard() {
         if (connectionCard == null) return;
-        boolean gamepad = false;
-        if (inputManager != null) for (int id : inputManager.getInputDeviceIds()) {
-            InputDevice device = inputManager.getInputDevice(id);
-            if (device != null && !device.isVirtual()
-                    && (device.getSources() & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD) {
-                gamepad = true;
-                break;
-            }
-        }
-        connectionCard.setVisibility(phoneConnected || gamepad ? View.GONE : View.VISIBLE);
+        connectionCard.setVisibility(phoneConnected ? View.GONE : View.VISIBLE);
     }
 
     private void input(String key, boolean down) {
@@ -211,17 +188,21 @@ final class SystemBrowserGameScreen implements GameRuntimeEntry {
                 + "target.dispatchEvent(new KeyboardEvent('" + (down ? "keydown" : "keyup")
                 + "',{key:pair[0],code:pair[1],bubbles:true,cancelable:true}));})()";
         browser.evaluateJavascript(script, null);
-        if (down) { returnedToGameHome = false; lastExitBackAt = 0; }
+        if (down) lastExitBackAt = 0;
     }
 
     private void handleBack() {
-        if (!returnedToGameHome) {
-            returnedToGameHome = true;
-            lastExitBackAt = 0;
-            browser.loadUrl(entry.entryUrl());
-            Toast.makeText(host, "已返回游戏主页", Toast.LENGTH_SHORT).show();
-            return;
-        }
+        if (!loaded || browser == null) { exit.run(); return; }
+        browser.evaluateJavascript("(function(){var step=document.querySelector('li[aria-current=\"step\"]');"
+                + "return location.pathname==='/'||(location.pathname.startsWith('/play')"
+                + "&&step&&/^1\\b/.test(step.textContent.trim()))})()", result -> {
+            if (destroyed || browser == null) return;
+            if ("true".equals(result)) confirmExit();
+            else { input("Escape", true); input("Escape", false); }
+        });
+    }
+
+    private void confirmExit() {
         long now = SystemClock.elapsedRealtime();
         if (now - lastExitBackAt <= 2200) { exit.run(); return; }
         lastExitBackAt = now;
@@ -238,13 +219,32 @@ final class SystemBrowserGameScreen implements GameRuntimeEntry {
                 connectionCard.setVisibility(connectionCard.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
             return true;
         }
+        String key = remoteKey(event.getKeyCode());
+        if (key != null) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) input(key, true);
+            else if (event.getAction() == KeyEvent.ACTION_UP) input(key, false);
+            return true;
+        }
         return false;
+    }
+
+    private static String remoteKey(int code) {
+        switch (code) {
+            case KeyEvent.KEYCODE_DPAD_UP: return "ArrowUp";
+            case KeyEvent.KEYCODE_DPAD_DOWN: return "ArrowDown";
+            case KeyEvent.KEYCODE_DPAD_LEFT: return "ArrowLeft";
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return "ArrowRight";
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER:
+            case KeyEvent.KEYCODE_BUTTON_A: return "Enter";
+            default: return null;
+        }
     }
 
     @Override public void stop() {
         if (!started) return;
         started = false;
-        if (inputManager != null) { inputManager.unregisterInputDeviceListener(gamepadListener); inputManager = null; }
         if (controller != null) { controller.close(); controller = null; }
         if (browser != null) browser.onPause();
     }

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#88b9e4">
-  <title>GameOnTV 游戏遥控器</title>
+  <meta name="theme-color" content="#0b192b">
+  <title>Game on TV · 卡丁车遥控器</title>
   <style>
     *{box-sizing:border-box}html,body{margin:0;min-height:100%;overscroll-behavior:none}
     body{font:16px system-ui,-apple-system,sans-serif;color:#f4f8ff;background:radial-gradient(ellipse at 80% 0,#19566a,transparent 45%),#07101d;user-select:none;-webkit-user-select:none}
@@ -62,12 +62,12 @@
 </head>
 <body>
 <main>
-  <h1>游戏遥控器</h1>
-  <div class="connect"><div><strong>连接电视</strong><small>扫码自动填写，也可输入电视上的 4 位码</small></div><input id="code" aria-label="电视验证码" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="0000"></div>
+  <h1>Game on TV · 手机遥控器</h1>
+  <div class="connect"><div><strong>Game on TV</strong><small>卡丁车遥控器 · 输入电视上的 4 位码</small></div><input id="code" aria-label="电视验证码" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="0000"></div>
   <div id="status" class="status" role="status">按住方向键开始控制</div>
   <div class="tabs" role="tablist" aria-label="操控界面">
-    <button class="tab" id="generic-tab" data-mode="generic" role="tab" aria-controls="generic" aria-selected="true">通用遥控器</button>
-    <button class="tab" id="kart-tab" data-mode="kart" role="tab" aria-controls="kart" aria-selected="false">卡丁车操控</button>
+    <button class="tab" id="generic-tab" data-mode="generic" role="tab" aria-controls="generic" aria-selected="true">方向遥控</button>
+    <button class="tab" id="kart-tab" data-mode="kart" role="tab" aria-controls="kart" aria-selected="false">卡丁车</button>
   </div>
   <div class="controller">
     <section class="mode generic" id="generic" role="tabpanel" aria-labelledby="generic-tab">
