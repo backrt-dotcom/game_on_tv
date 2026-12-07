@@ -10,7 +10,7 @@ def check(root=ROOT):
     for old in ('launcher','phone','server','skills','integrations','games'):
         if (root/old).exists():errors.append('Obsolete module remains: '+old)
     settings=(root/'settings.gradle').read_text(encoding='utf-8')
-    for module in ('app','api','game-core','runtime','content-api','kart'):
+    for module in ('app','api','game-core','runtime','content-api','kart','arcade'):
         if "':"+module+"'" not in settings or not (root/module/'build.gradle').is_file():errors.append('Missing game module: '+module)
     for wrapper in ('gradlew','gradlew.bat','gradle/wrapper/gradle-wrapper.jar','gradle/wrapper/gradle-wrapper.properties'):
         if not (root/wrapper).is_file():errors.append('Missing standalone wrapper: '+wrapper)
@@ -24,7 +24,7 @@ def check(root=ROOT):
     ignored=(root/'.gitignore').read_text()
     for pattern in ('keys/','work/','*.apk','**/signing.properties'):
         if pattern not in ignored:errors.append('Missing private/generated ignore: '+pattern)
-    for module in ('app','api','game-core','runtime','content-api','kart'):
+    for module in ('app','api','game-core','runtime','content-api','kart','arcade'):
         for file in (root/module/'src').rglob('*'):
             if file.suffix not in ('.java','.xml','.json','.js','.html'):continue
             text=file.read_text(encoding='utf-8-sig')

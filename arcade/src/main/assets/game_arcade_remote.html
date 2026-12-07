@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>Game on TV · 手机遥控器</title>
+  <style>
+    :root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;touch-action:none}
+    body{background:radial-gradient(circle at 25% 90%,#235579,#101e35 57%,#0a1426);color:#f5faff}
+    main{height:100vh;height:100dvh;min-height:250px;display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:max(12px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+    .top{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:9px;padding:7px 11px;border:1px solid #7dcaff77;border-radius:16px;background:#0d2037e8;box-shadow:0 5px 20px #0006;white-space:nowrap}
+    .top strong{font-size:14px}.top input{width:68px;height:38px;border:1px solid #9ed7f5;border-radius:9px;background:#142943;color:white;text-align:center;font-size:19px;letter-spacing:2px}
+    #status{font-size:12px;color:#b2d8ec;max-width:40vw;overflow:hidden;text-overflow:ellipsis}
+    #status.error{color:#ffad91}#status.ok{color:#8fe2c1}
+    .left,.right{display:flex;align-items:center;justify-content:center;min-width:0}
+    .stick{position:relative;width:min(47vw,67vh,330px);height:min(47vw,67vh,330px);border:3px solid #8bccea88;border-radius:50%;background:radial-gradient(circle,#305f7b 0 19%,#1a3a57 20% 60%,#102940 62%);box-shadow:inset 0 0 38px #061626,0 10px 26px #0007;touch-action:none}
+    .stick:before,.stick:after{content:"";position:absolute;pointer-events:none;background:#9ed7f52b}.stick:before{left:49.5%;height:100%;width:1px}.stick:after{top:49.5%;width:100%;height:1px}
+    .knob{position:absolute;top:50%;left:50%;width:32%;height:32%;transform:translate(-50%,-50%);border:2px solid #d5f4ff;border-radius:50%;background:linear-gradient(135deg,#93d9ef,#3b819f);box-shadow:0 5px 17px #001629a9;pointer-events:none}
+    .right{gap:clamp(7px,2vw,18px);flex-wrap:wrap;align-content:center;padding-top:20px}
+    button{border:2px solid #a9d9ee88;border-radius:17px;background:#23445b;color:white;font:700 clamp(13px,2vw,19px) system-ui;touch-action:none;user-select:none;cursor:pointer}
+    button:active,button.active{background:#397996;transform:scale(.96)}
+    .action{width:min(23vw,32vh,150px);height:min(23vw,32vh,150px);border-radius:50%;background:linear-gradient(140deg,#ffad61,#ee6637);border-color:#ffe1ac;font-size:clamp(16px,3vw,24px)}
+    .secondary{display:grid;grid-template-columns:repeat(2,minmax(70px,1fr));gap:9px;width:min(27vw,210px)}
+    .secondary button{height:clamp(48px,10vh,69px)}
+    .hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);margin:0;color:#aad0e4;font-size:11px;white-space:nowrap}
+    @media(orientation:portrait){main{grid-template-columns:1fr;grid-template-rows:1fr 1fr;padding-top:64px}.stick{width:min(52vw,35vh);height:min(52vw,35vh)}.right{padding-top:0}.action{width:min(28vw,15vh);height:min(28vw,15vh)}.secondary{width:min(55vw,260px)}#status{max-width:25vw}.hint{display:none}}
+  </style>
+</head>
+<body>
+  <div class="top"><strong>Game on TV</strong><input id="code" inputmode="numeric" maxlength="4" placeholder="电视码" aria-label="电视上的四位码"><span id="status" role="status">输入电视码</span></div>
+  <main>
+    <div class="left"><div class="stick" id="stick" aria-label="方向摇杆"><div class="knob" id="knob"></div></div></div>
+    <div class="right"><button class="action" data-key="Space">动作</button><div class="secondary"><button data-key="Shift">技能</button><button data-key="Enter">确定</button><button data-key="Escape">暂停</button><button data-key="r">重开</button><button data-key="Back">返回</button></div></div>
+  </main>
+  <p class="hint">摇杆控制方向 · 动作键用于跳跃或方块落下</p>
+  <script>
+    const code=document.getElementById('code'),status=document.getElementById('status');
+    const stick=document.getElementById('stick'),knob=document.getElementById('knob');
+    const saved=location.hash.match(/code=(\d{4})/);
+    if(saved){code.value=saved[1];history.replaceState(null,'',location.pathname)}
+    let connected='',connectTimer='',direction='',repeatTimer='',pointer=null;
+    const pending=new Map();
+    function message(value,kind=''){status.textContent=value;status.className=kind}
+    function connect(){
+      if(!/^\d{4}$/.test(code.value)||connected===code.value)return;
+      fetch('/connect',{method:'POST',headers:{'Content-Type':'text/plain'},body:'code='+code.value,cache:'no-store'})
+        .then(r=>{if(r.ok){connected=code.value;message('已连接','ok')}else message('电视码错误','error')})
+        .catch(()=>message('连接失败','error'));
+    }
+    code.addEventListener('input',()=>{connected='';clearTimeout(connectTimer);if(/^\d{4}$/.test(code.value))connectTimer=setTimeout(connect,250)});
+    if(saved)connect();
+    function send(key,down){
+      if(!/^\d{4}$/.test(code.value)){message('输入电视码','error');return}
+      const next=(pending.get(key)||Promise.resolve()).catch(()=>{}).then(()=>fetch('/key',{
+        method:'POST',headers:{'Content-Type':'text/plain'},body:'code='+code.value+'&key='+key+'&down='+(down?1:0),cache:'no-store'
+      })).then(r=>{if(!r.ok)message(r.status===503?'游戏加载中':'连接中断','error')})
+        .catch(()=>message('连接失败','error'));
+      pending.set(key,next);
+    }
+    function setDirection(key){
+      if(key===direction)return;
+      clearInterval(repeatTimer);
+      if(direction)send(direction,false);
+      direction=key;
+      if(key){send(key,true);repeatTimer=setInterval(()=>send(key,true),240)}
+    }
+    function move(e){
+      const rect=stick.getBoundingClientRect(),x=e.clientX-(rect.left+rect.width/2),y=e.clientY-(rect.top+rect.height/2);
+      const radius=rect.width*.29,scale=Math.min(1,radius/Math.max(1,Math.hypot(x,y)));
+      knob.style.left='calc(50% + '+(x*scale)+'px)';knob.style.top='calc(50% + '+(y*scale)+'px)';
+      setDirection(Math.hypot(x,y)<rect.width*.11?'':Math.abs(x)>Math.abs(y)?(x>0?'ArrowRight':'ArrowLeft'):(y>0?'ArrowDown':'ArrowUp'));
+    }
+    stick.addEventListener('pointerdown',e=>{e.preventDefault();if(pointer!==null)return;pointer=e.pointerId;stick.setPointerCapture(pointer);move(e)});
+    stick.addEventListener('pointermove',e=>{if(e.pointerId===pointer)move(e)});
+    function releaseStick(e){if(e.pointerId!==pointer)return;pointer=null;setDirection('');knob.style.left='50%';knob.style.top='50%'}
+    ['pointerup','pointercancel','lostpointercapture'].forEach(type=>stick.addEventListener(type,releaseStick));
+    document.querySelectorAll('button[data-key]').forEach(button=>{
+      let active=null;
+      button.addEventListener('pointerdown',e=>{e.preventDefault();if(active!==null)return;active=e.pointerId;button.setPointerCapture(active);button.classList.add('active');send(button.dataset.key,true)});
+      const release=e=>{if(e.pointerId!==active)return;active=null;button.classList.remove('active');send(button.dataset.key,false)};
+      ['pointerup','pointercancel','lostpointercapture'].forEach(type=>button.addEventListener(type,release));
+    });
+    window.addEventListener('pagehide',()=>setDirection(''));
+  </script>
+</body>
+</html>

@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--sdk',required=True);p.add_argument('--variant',choices=['debug','release'],default='release');p.add_argument('--base-url',required=True);p.add_argument('--asset-base-url');p.add_argument('--out',required=True);p.add_argument('--allow-debug',action='store_true');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--sdk',required=True);p.add_argument('--variant',choices=['debug','release'],default='release');p.add_argument('--base-url',required=True);p.add_argument('--asset-base-url');p.add_argument('--kart-apk');p.add_argument('--out',required=True);p.add_argument('--allow-debug',action='store_true');a=p.parse_args()
  parsed=urlparse(a.base_url)
  if not a.base_url.endswith('/') or parsed.username or parsed.fragment or parsed.query or not parsed.hostname or not (parsed.scheme=='https' or a.allow_debug and parsed.scheme=='http' and parsed.hostname=='127.0.0.1'):raise SystemExit('HTTPS base URL required (debug: explicit loopback permitted)')
  if a.asset_base_url and not re.fullmatch(r'https://github\.com/backrt-dotcom/game_on_tv/releases/download/[A-Za-z0-9._-]+/',a.asset_base_url):raise SystemExit('GitHub Release asset base required')
@@ -34,16 +34,26 @@ def main():
    if 'lib/'+abi+'/libxul.so' not in z.namelist():raise ValueError('Engine ABI is missing')
   name='game_base_'+abi.replace('-','_')+'.apk';path=Path('releases/runtime')/str(m['versionCode'])/abi/name
   m.update(hostPackageName=host['packageName'],hostApiVersion=4,minHostVersionCode=2,maxHostVersionCode=2147483647,abi=abi,plugin=export(file,path,name));write(Path('runtime')/abi/'manifest.json',m)
- file=root/'kart/build/outputs/apk'/a.variant/('kart-'+a.variant+'.apk');m=identity(file)
+ file=Path(a.kart_apk) if a.kart_apk else root/'kart/build/outputs/apk'/a.variant/('kart-'+a.variant+'.apk');m=identity(file)
  if m['packageName']!='com.backrt.gameontv.kart.plugin' or m['signingCertificateSha256']!=host['signingCertificateSha256']:raise ValueError('Wrong game identity/signer')
+ if a.asset_base_url and m['versionCode']==2 and sha256(file)!='59c468013b8530b0fdda6a290c3686ed17975e2d333e551232f52f3b63308e61':raise ValueError('Kart 1.0.1 must reuse the previously published APK')
  with zipfile.ZipFile(file) as z:
   if any(n.startswith('lib/') for n in z.namelist()):raise ValueError('Game must not duplicate the native engine')
  name='game_kart.apk';path=Path('releases/games/kart')/str(m['versionCode'])/name
  m.update(id='kart',entryClass='com.backrt.gameontv.kart.KartGamePlugin',baseApiVersion=1,minBaseVersionCode=1,maxBaseVersionCode=2147483647,plugin=export(file,path,name));write(Path('games/kart/manifest.json'),m)
+ file=root/'arcade/build/outputs/apk'/a.variant/('arcade-'+a.variant+'.apk');m=identity(file)
+ if m['packageName']!='com.backrt.gameontv.arcade.plugin' or m['signingCertificateSha256']!=host['signingCertificateSha256']:raise ValueError('Wrong arcade identity/signer')
+ with zipfile.ZipFile(file) as z:
+  if any(n.startswith('lib/') for n in z.namelist()):raise ValueError('Arcade must not duplicate the native engine')
+ name='game_arcade.apk';path=Path('releases/games/arcade')/str(m['versionCode'])/name
+ plugin=export(file,path,name)
+ for game,entry in [('runner','Runner'),('breakout','Breakout'),('astro','Astro'),('snake','Snake'),('labyrinth','Labyrinth'),('flap','Flap'),('blocks','Blocks'),('whac','Whac'),('hop','Hop'),('bubbles','Bubbles'),('golf','Golf'),('pinball','Pinball')]:
+  manifest=dict(m,id=game,entryClass='com.backrt.gameontv.arcade.ArcadeGamePlugin$'+entry,baseApiVersion=1,minBaseVersionCode=1,maxBaseVersionCode=2147483647,plugin=plugin)
+  write(Path('games')/game/'manifest.json',manifest)
  catalog=json.loads((root/'app/src/main/assets/game_base_catalog.json').read_text(encoding='utf-8'));write(Path('catalog.json'),catalog)
  notices=out/'licenses';notices.mkdir(parents=True,exist_ok=True)
- for source in [root/'LICENSE',root/'licenses/Mozilla-MPL-2.0.txt',root/'licenses/Apache-2.0.txt']:
+ for source in [root/'LICENSE',root/'licenses/Mozilla-MPL-2.0.txt',root/'licenses/Apache-2.0.txt',root/'licenses/OpenGames-MIT.txt',root/'licenses/GH-Arcade-MIT.txt']:
   shutil.copyfile(source,notices/source.name)
  shutil.copyfile(root/'THIRD_PARTY_NOTICES.md',out/'THIRD_PARTY_NOTICES.md')
- print('Packaged both runtime ABIs and kart; manifests use host',host['packageName'])
+ print('Packaged both runtime ABIs, kart and twelve arcade entries; manifests use host',host['packageName'])
 if __name__=='__main__':main()

@@ -45,22 +45,26 @@ final class GameContentRepository {
     }
 
     JSONObject cachedCatalog() throws Exception {
+        JSONObject bundled;
+        try (InputStream input = context.getAssets().open("game_base_catalog.json")) {
+            bundled = new JSONObject(new String(GameNetwork.read(input, 128 * 1024), StandardCharsets.UTF_8));
+            GameListing.parse(bundled);
+        }
         File file = new File(root, "catalog.json");
         if (file.exists()) {
             try {
-                JSONObject catalog = readJson(new AtomicFile(file)); GameListing.parse(catalog); return catalog;
+                JSONObject catalog = readJson(new AtomicFile(file)); GameListing.parse(catalog);
+                if (catalog.optLong("catalogRevision", 0) >= bundled.optLong("catalogRevision", 0)) return catalog;
             } catch (Exception ignored) { /* Bundled catalog below. */ }
         }
-        try (InputStream input = context.getAssets().open("game_base_catalog.json")) {
-            JSONObject catalog = new JSONObject(new String(GameNetwork.read(input, 128 * 1024), StandardCharsets.UTF_8));
-            GameListing.parse(catalog);
-            return catalog;
-        }
+        return bundled;
     }
 
     JSONObject refreshCatalog() throws Exception {
         JSONObject catalog = network.catalog();
         GameListing.parse(catalog);
+        if (catalog.optLong("catalogRevision", 0) < cachedCatalog().optLong("catalogRevision", 0))
+            return cachedCatalog();
         writeJson(new AtomicFile(new File(root, "catalog.json")), catalog);
         return catalog;
     }
@@ -78,7 +82,7 @@ final class GameContentRepository {
         return new GameContentManifest(json, game, baseVersion, certificate, network.api);
     }
     private File archive(GameListing game, GameContentManifest manifest) throws IOException {
-        File version = new File(directory(game), "versions/" + manifest.version);
+        File version = new File(root, game.pluginId + "/versions/" + manifest.version);
         mkdir(version);
         return new File(version, manifest.name);
     }
@@ -106,6 +110,14 @@ final class GameContentRepository {
             catch (Exception damaged) { /* Repair the same verified version below. */ }
         }
         File destination = archive(game, available);
+        // Several catalog games may point to one signed APK. Verify and reuse it.
+        if (destination.isFile()) {
+            try {
+                Loaded loaded = load(game, available, destination);
+                writeJson(active(game), available.json);
+                return loaded;
+            } catch (Exception damaged) { /* Re-download a damaged shared archive below. */ }
+        }
         File pending = new File(destination.getParentFile(), "download.pending");
         try {
             download(available, pending, progress);
@@ -169,7 +181,7 @@ final class GameContentRepository {
 
     private Loaded load(GameListing game, GameContentManifest manifest, File file) throws Exception {
         verify(game, manifest, file);
-        File optimized = new File(context.getCodeCacheDir(), "game-content/" + game.id + "/" + manifest.version);
+        File optimized = new File(context.getCodeCacheDir(), "game-content/" + game.pluginId + "/" + manifest.version);
         mkdir(optimized);
         DexClassLoader loader = new DexClassLoader(file.getPath(), optimized.getPath(), null,
                 GameContentEntry.class.getClassLoader());
@@ -177,7 +189,7 @@ final class GameContentRepository {
         URI url = URI.create(entry.entryUrl());
         String asset = entry.remoteAsset();
         if (!game.id.equals(entry.id()) || !"https".equals(url.getScheme()) || url.getHost() == null
-                || url.getUserInfo() != null || asset == null || !asset.matches("game_" + game.id + "_[a-z0-9_]+\\.html"))
+                || url.getUserInfo() != null || asset == null || !asset.matches("game_" + game.pluginId + "_[a-z0-9_]+\\.html"))
             throw new IOException("Invalid game entry configuration");
         try (InputStream page = loader.getResourceAsStream("assets/" + asset)) {
             if (page == null) throw new IOException("Missing game controller page");

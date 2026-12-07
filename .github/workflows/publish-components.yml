@@ -22,7 +22,7 @@ jobs:
 
           root = Path('component-upload')
           expected = json.loads((root / 'assets.json').read_text(encoding='utf-8'))
-          if set(expected) != {'game_base_armeabi_v7a.apk', 'game_base_arm64_v8a.apk', 'game_kart.apk'}:
+          if set(expected) != {'game_base_armeabi_v7a.apk', 'game_base_arm64_v8a.apk', 'game_kart.apk', 'game_arcade.apk'}:
               raise SystemExit('Unexpected component asset list')
           actual = {path.name for path in root.glob('*.apk')}
           if actual != set(expected):
@@ -44,4 +44,4 @@ jobs:
           gh release create "$tag" component-upload/*.apk \
             --verify-tag \
             --title "Game on TV components ${tag#gameontv-components-v}" \
-            --notes 'Signed runtime packages for ARMv7 and ARM64, plus the kart plugin.'
+            --notes 'Signed runtime packages for ARMv7 and ARM64, plus the kart and arcade plugins.'

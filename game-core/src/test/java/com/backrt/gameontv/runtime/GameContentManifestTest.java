@@ -51,10 +51,25 @@ public class GameContentManifestTest {
         assertEquals(1, GameListing.parse(catalog).size());
         catalog.getJSONArray("games").put(catalog.getJSONArray("games").getJSONObject(0));
         try { GameListing.parse(catalog); fail("Duplicate game"); } catch (java.io.IOException expected) { }
+        JSONObject bad = catalog.getJSONArray("games").getJSONObject(0);
+        bad.put("detail", "hidden\u202e text");
+        try { new GameListing(bad); fail("Invalid catalog copy"); } catch (java.io.IOException expected) { }
     }
     @Test public void capsMetadataResponses() throws Exception {
         assertArrayEquals(new byte[]{1, 2}, GameNetwork.read(new java.io.ByteArrayInputStream(new byte[]{1, 2}), 2));
         try { GameNetwork.read(new java.io.ByteArrayInputStream(new byte[3]), 2); fail("Oversized response"); }
         catch (java.io.IOException expected) { }
+    }
+    @Test public void severalGamesCanShareOneSignedArchive() throws Exception {
+        for (String id : new String[]{"runner", "breakout", "astro", "snake", "labyrinth", "flap", "blocks", "whac", "hop", "bubbles", "golf", "pinball"}) {
+            String entry = "com.backrt.gameontv.arcade.ArcadeGamePlugin$" + Character.toUpperCase(id.charAt(0)) + id.substring(1);
+            GameListing game = new GameListing(new JSONObject().put("id", id).put("pluginId", "arcade")
+                .put("title", id).put("packageName", "com.backrt.gameontv.arcade.plugin").put("entryClass", entry));
+            JSONObject value = manifest().put("id", id).put("packageName", game.packageName).put("entryClass", entry);
+            value.getJSONObject("plugin").put("name", "game_arcade.apk")
+                .put("url", "https://example.org/games/arcade/1/game_arcade.apk");
+            assertEquals("arcade", game.pluginId);
+            assertEquals("game_arcade.apk", new GameContentManifest(value, game, 100, CERT, "").name);
+        }
     }
 }

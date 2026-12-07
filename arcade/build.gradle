@@ -1,0 +1,32 @@
+plugins { id 'com.android.application' }
+
+def releaseSecrets = new Properties()
+def signingFile = rootProject.file(project.findProperty('gameontvSigningProperties') ?: 'keys/signing.properties')
+if (signingFile.exists()) signingFile.withInputStream { releaseSecrets.load(it) }
+
+android {
+    namespace 'com.backrt.gameontv.arcade'
+    compileSdk 34
+    resourcePrefix 'game_arcade_'
+    defaultConfig {
+        applicationId 'com.backrt.gameontv.arcade.plugin'
+        minSdk 21
+        targetSdk 34
+        versionCode = (project.findProperty('arcadeVersionCode') ?: '4').toInteger()
+        versionName = (project.findProperty('arcadeVersionName') ?: '1.0.3')
+    }
+    signingConfigs {
+        production {
+            if (!releaseSecrets.isEmpty()) {
+                storeFile new File(signingFile.parentFile, releaseSecrets.getProperty('storeFile'))
+                storePassword releaseSecrets.getProperty('storePassword')
+                keyAlias releaseSecrets.getProperty('keyAlias')
+                keyPassword releaseSecrets.getProperty('keyPassword')
+            }
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.production } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies { compileOnly project(':content-api') }

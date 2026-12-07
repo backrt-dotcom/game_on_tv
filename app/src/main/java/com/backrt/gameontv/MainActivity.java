@@ -16,6 +16,7 @@ import android.widget.FrameLayout;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import org.json.JSONObject;
@@ -55,7 +56,8 @@ public final class MainActivity extends Activity {
         }
         action.setOnClickListener(v -> prepare());
         action.requestFocus();
-        if (!returningFromGame && (GameRuntimeStore.ready(this) || getIntent().getStringExtra(GameRuntimeEntry.GAME_ID_EXTRA)!=null)) prepare();
+        if (!returningFromGame && !(BuildConfig.DEBUG && getIntent().getBooleanExtra("gameontv.test.preview", false))
+                && (GameRuntimeStore.ready(this) || getIntent().getStringExtra(GameRuntimeEntry.GAME_ID_EXTRA)!=null)) prepare();
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -69,98 +71,98 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) {out.putBoolean("game_base_returning",returningFromGame);super.onSaveInstanceState(out);}
 
     private void buildUi() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setBackgroundColor(0xffeef3f8);
+        setContentView(scroll);
         FrameLayout backdrop = new FrameLayout(this);
-        backdrop.setBackgroundColor(0xff09111f);
-        setContentView(backdrop);
+        backdrop.setMinimumHeight(getResources().getDisplayMetrics().heightPixels);
+        backdrop.setPadding(dp(24), dp(24), dp(24), dp(24));
+        scroll.addView(backdrop, new ScrollView.LayoutParams(-1, -2));
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(32), dp(28), dp(32), dp(30));
+        card.setPadding(dp(27), dp(24), dp(27), dp(24));
         card.setClipChildren(false);
         card.setClipToPadding(false);
-        GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xe7475364, 0xeb1b2839});
-        glass.setCornerRadius(dp(27));
-        glass.setStroke(dp(1), 0x80ffffff);
-        card.setBackground(glass);
-        if (Build.VERSION.SDK_INT >= 21) card.setElevation(dp(18));
-        int width = Math.min(dp(650), getResources().getDisplayMetrics().widthPixels - dp(48));
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(Color.WHITE);
+        surface.setCornerRadius(dp(22));
+        surface.setStroke(dp(1), 0xffd5e1ed);
+        card.setBackground(surface);
+        card.setElevation(dp(10));
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        int width = Math.min(dp(390), Math.min(Math.max(dp(280), Math.round(screenWidth * .42f)), screenWidth - dp(48)));
         backdrop.addView(card, new FrameLayout.LayoutParams(width, -2, Gravity.CENTER));
         TextView brand = new TextView(this);
         brand.setText("Game on TV");
-        brand.setTextColor(0xff95d9f4);
-        brand.setTextSize(16);
+        brand.setTextColor(0xff2476d8);
+        brand.setTextSize(13);
         brand.setTypeface(null, android.graphics.Typeface.BOLD);
         card.addView(brand);
         TextView title = new TextView(this);
         title.setText(R.string.game_base_center);
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(31);
+        title.setTextColor(0xff182435);
+        title.setTextSize(26);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         LinearLayout.LayoutParams heading = new LinearLayout.LayoutParams(-1, -2);
-        heading.topMargin = dp(16);
+        heading.topMargin = dp(8);
         card.addView(title, heading);
         status = new TextView(this);
         status.setText(R.string.game_base_module_ready_to_download);
-        status.setTextColor(0xffd8e0ed);
-        status.setTextSize(17);
-        status.setMinHeight(dp(60));
+        status.setTextColor(0xff657386);
+        status.setTextSize(15);
+        status.setMinHeight(dp(45));
         LinearLayout.LayoutParams label = new LinearLayout.LayoutParams(-1, -2);
-        label.topMargin = dp(12);
+        label.topMargin = dp(8);
         card.addView(status, label);
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
         progress.setVisibility(View.GONE);
-        if (Build.VERSION.SDK_INT >= 21) progress.setProgressTintList(
-                android.content.res.ColorStateList.valueOf(0xff8bddf5));
-        LinearLayout.LayoutParams bar = new LinearLayout.LayoutParams(-1, dp(7));
-        bar.topMargin = dp(16);
+        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff2476d8));
+        LinearLayout.LayoutParams bar = new LinearLayout.LayoutParams(-1, dp(5));
+        bar.topMargin = dp(12);
         card.addView(progress, bar);
         action = new Button(this);
         action.setText(R.string.game_base_module_download);
         action.setAllCaps(false);
-        action.setTextSize(18);
+        action.setTextSize(16);
         action.setTextColor(new android.content.res.ColorStateList(
                 new int[][]{new int[]{android.R.attr.state_focused}, new int[]{}},
-                new int[]{0xff111923, Color.WHITE}));
-        GradientDrawable normal = new GradientDrawable();
-        normal.setColor(0x66445a72);
-        normal.setCornerRadius(dp(16));
-        normal.setStroke(dp(1), 0x88ffffff);
-        GradientDrawable focused = new GradientDrawable();
-        focused.setColor(0xfff2f6fa);
-        focused.setCornerRadius(dp(16));
-        focused.setStroke(dp(2), Color.WHITE);
-        StateListDrawable buttonBg = new StateListDrawable();
-        buttonBg.addState(new int[]{android.R.attr.state_focused}, focused);
-        buttonBg.addState(new int[]{}, normal);
-        action.setBackground(buttonBg);
-        action.setOnFocusChangeListener((view, hasFocus) -> view.animate()
-                .scaleX(hasFocus ? 1.04f : 1f).scaleY(hasFocus ? 1.04f : 1f).setDuration(140).start());
+                new int[]{0xff182435, Color.WHITE}));
+        action.setBackground(buttonBackground(true));
         LinearLayout buttons = new LinearLayout(this);
         buttons.setClipChildren(false);
         buttons.setClipToPadding(false);
-        LinearLayout.LayoutParams buttonRow = new LinearLayout.LayoutParams(-1, dp(58));
-        buttonRow.topMargin = dp(25);
+        LinearLayout.LayoutParams buttonRow = new LinearLayout.LayoutParams(-1, dp(48));
+        buttonRow.topMargin = dp(16);
         card.addView(buttons, buttonRow);
         Button later = new Button(this);
         later.setText(R.string.game_base_module_back);
         later.setAllCaps(false);
-        later.setTextSize(16);
-        later.setTextColor(action.getTextColors());
-        later.setBackground(buttonBg.getConstantState().newDrawable());
-        later.setOnFocusChangeListener((view, hasFocus) -> view.animate()
-                .scaleX(hasFocus ? 1.04f : 1f).scaleY(hasFocus ? 1.04f : 1f).setDuration(140).start());
+        later.setTextSize(15);
+        later.setTextColor(0xff2476d8);
+        later.setBackground(buttonBackground(false));
         later.setOnClickListener(v -> finish());
-        buttons.addView(later, new LinearLayout.LayoutParams(dp(150), -1));
+        buttons.addView(later, new LinearLayout.LayoutParams(dp(106), -1));
         LinearLayout.LayoutParams primary = new LinearLayout.LayoutParams(0, -1, 1);
-        primary.leftMargin = dp(12);
+        primary.leftMargin = dp(10);
         buttons.addView(action, primary);
-        Button updates = new Button(this);
-        updates.setText(R.string.game_base_update_check);updates.setAllCaps(false);
-        updates.setTextColor(action.getTextColors());updates.setBackground(buttonBg.getConstantState().newDrawable());
-        updates.setOnClickListener(v -> startActivity(new Intent(this, AppUpdateActivity.class)));
-        LinearLayout.LayoutParams updateRow = new LinearLayout.LayoutParams(-1, dp(48));updateRow.topMargin=dp(14);
-        card.addView(updates, updateRow);
+    }
+
+    private StateListDrawable buttonBackground(boolean primary) {
+        GradientDrawable normal = new GradientDrawable();
+        normal.setColor(primary ? 0xff2476d8 : Color.WHITE);
+        normal.setCornerRadius(dp(12));
+        normal.setStroke(dp(2), primary ? 0xff2476d8 : 0xffd6e3ef);
+        GradientDrawable focused = new GradientDrawable();
+        focused.setColor(0xffdeedff);
+        focused.setCornerRadius(dp(12));
+        focused.setStroke(dp(4), 0xff2476d8);
+        StateListDrawable states = new StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_focused}, focused);
+        states.addState(new int[]{}, normal);
+        return states;
     }
 
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }

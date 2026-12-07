@@ -31,7 +31,7 @@ final class GameContentManifest {
         url = plugin.getString("url");
         hash = plugin.getString("sha256");
         size = plugin.getLong("sizeBytes");
-        String expected = "game_" + game.id + ".apk";
+        String expected = "game_" + game.pluginId + ".apk";
         if (!expected.equals(name) || !hash.matches("[a-fA-F0-9]{64}") || size <= 0 || size > MAX_BYTES
                 || !com.backrt.gameontv.api.PluginTransport.allowed(url))
             throw new IOException("Invalid game download metadata");

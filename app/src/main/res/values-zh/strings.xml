@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-  <string name="game_base_center">增强浏览器内核</string>
-  <string name="game_base_module_ready_to_download">系统浏览器可直接运行游戏。若当前设备兼容性不足，可下载增强内核后继续游戏。</string>
-  <string name="game_base_module_download">下载增强内核</string>
+  <string name="game_base_center">准备游戏环境</string>
+  <string name="game_base_module_ready_to_download">下载浏览器组件后即可开始游戏。</string>
+  <string name="game_base_module_download">下载并继续</string>
   <string name="game_base_module_back">返回</string>
   <string name="game_base_module_downloading">正在下载增强内核…</string>
   <string name="game_base_module_checking">正在检查增强内核更新…</string>
@@ -10,7 +10,7 @@
   <string name="game_base_module_unavailable">尚未配置组件下载服务</string>
   <string name="game_base_module_unsupported_abi">当前设备架构暂不支持游戏运行</string>
   <string name="game_base_module_failed">游戏组件加载失败，请检查网络后重试</string>
-  <string name="game_base_runtime_unsupported_android">增强内核需要 Android 9 或更高版本，可返回使用系统浏览器</string>
+  <string name="game_base_runtime_unsupported_android">此组件需要 Android 8 或更高版本，请返回游戏首页。</string>
   <string name="game_base_module_retry">重试</string>
   <string name="game_base_app_name">Game on TV</string>
   <string name="game_base_update_title">应用更新</string>

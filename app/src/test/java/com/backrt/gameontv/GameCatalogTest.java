@@ -21,5 +21,14 @@ public class GameCatalogTest {
   c=catalog(1);c.getJSONArray("games").getJSONObject(0).put("packageName","com.other.app");reject(c);
   c=catalog(1);c.getJSONArray("games").getJSONObject(0).put("title","bad\ntext");reject(c);
  }
+ @Test public void sharedPluginHasIndependentGameActions()throws Exception {
+  JSONObject c=catalog(1),snake=game("snake");
+  snake.put("pluginId","arcade").put("packageName","com.backrt.gameontv.arcade.plugin")
+   .put("entryClass","com.backrt.gameontv.arcade.ArcadeGamePlugin$Snake");
+  c.getJSONArray("games").put(snake);
+  JSONObject parsed=parse(c);
+  assertEquals("snake",GameCatalog.actionGame(parsed,"play:snake"));
+  assertEquals("kart",GameCatalog.actionGame(parsed,"play:kart"));
+ }
  private void reject(JSONObject c)throws Exception {try{parse(c);fail("Invalid catalog accepted");}catch(java.io.IOException expected){}}
 }

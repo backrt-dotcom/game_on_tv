@@ -9,8 +9,8 @@ android {
  resourcePrefix 'game_base_'
  defaultConfig {
   applicationId 'com.backrt.gameontv'; minSdk 21; targetSdk 34
-  versionCode = (project.findProperty('gameontvVersionCode') ?: '3').toInteger()
-  versionName = (project.findProperty('gameontvVersionName') ?: '1.0.2')
+  versionCode = (project.findProperty('gameontvVersionCode') ?: '4').toInteger()
+  versionName = (project.findProperty('gameontvVersionName') ?: '1.0.3')
   buildConfigField 'String','GITHUB_COMPONENT_BASE_URL',literal('https://raw.githubusercontent.com/backrt-dotcom/game_on_tv/update-manifest/gameontv/game-runtime/')
  }
  buildFeatures { buildConfig true }
@@ -26,6 +26,7 @@ android {
 dependencies {
  implementation project(':api')
  implementation project(':game-core')
+ implementation 'androidx.lifecycle:lifecycle-process:2.7.0'
  implementation 'com.github.JessYanCoding:AndroidAutoSize:v1.2.1'
  implementation 'com.google.zxing:core:3.3.3'
  testImplementation 'junit:junit:4.13.2'

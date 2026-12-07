@@ -129,12 +129,7 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
             @Override public void onPageStop(GeckoSession session, boolean success) {
                 if (destroyed || session != BrowserGameScreen.this.session) return;
                 if (!success) showLoadError(root);
-                else {
-                    loading = false;
-                    handler.removeCallbacks(loadTimeout);
-                    if (loadMessage != null) loadMessage.setVisibility(View.GONE);
-                    browser.requestFocus();
-                }
+                else hideLoading();
             }
         });
         session.open(runtime);
@@ -204,9 +199,10 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
                                 inputPort = port;
                                 port.setDelegate(new WebExtension.PortDelegate() {
                                     @Override public void onPortMessage(Object message, WebExtension.Port source) {
-                                        if (source == inputPort && message instanceof JSONObject
-                                                && "backRoot".equals(((JSONObject) message).optString("type")))
-                                            confirmExit();
+                                        if (source != inputPort || !(message instanceof JSONObject)) return;
+                                        String type = ((JSONObject) message).optString("type");
+                                        if ("backRoot".equals(type)) confirmExit();
+                                        else if ("gameReady".equals(type)) hideLoading();
                                     }
                                     @Override public void onDisconnect(WebExtension.Port disconnected) {
                                         if (inputPort == disconnected) inputPort = null;
@@ -240,6 +236,14 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
         ensureLoadMessage();loading = true;
         loadMessage.setText("正在加载游戏…");loadMessage.setEnabled(false);loadMessage.setVisibility(View.VISIBLE);
         handler.removeCallbacks(loadTimeout);handler.postDelayed(loadTimeout, 25000);
+    }
+
+    private void hideLoading() {
+        if (destroyed || !loading) return;
+        loading = false;
+        handler.removeCallbacks(loadTimeout);
+        if (loadMessage != null) loadMessage.setVisibility(View.GONE);
+        if (browser != null) browser.requestFocus();
     }
 
     private void showLoadError(FrameLayout root) {
@@ -289,6 +293,15 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
 
     private void handleBack() {
         if (session == null) { exit.run(); return; }
+        if (!"kart".equals(entry.id())) {
+            long now = SystemClock.elapsedRealtime();
+            if (now - lastExitBackAt <= 2200) { exit.run(); return; }
+            input("Escape", true);
+            input("Escape", false);
+            lastExitBackAt = now;
+            Toast.makeText(host, "再按一次返回退出游戏", Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (inputPort != null) {
             try {
                 JSONObject message = new JSONObject();
@@ -334,11 +347,12 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
             lastPress.remove(key);
             if (!held.remove(key)) return;
         }
-        if (inputPort != null) {
+        if (inputPort != null && !nativeKeyboardGame()) {
             try {
                 JSONObject message = new JSONObject();
                 message.put("key", key);
                 message.put("down", down);
+                message.put("bodyTarget", !"kart".equals(entry.id()));
                 inputPort.postMessage(message);
                 return;
             } catch (JSONException | IllegalStateException error) {
@@ -380,6 +394,14 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
             return true;
         }
         if (event.getKeyCode() == KeyEvent.KEYCODE_MENU) return true;
+        if (nativeKeyboardGame() && confirmKey(event.getKeyCode())) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) input("Space", true);
+            else if (event.getAction() == KeyEvent.ACTION_UP) input("Space", false);
+            return true;
+        }
+        // Phaser reads native keyCode in Gecko's page realm. Synthetic events from
+        // a WebExtension content realm lose that legacy property through Xray wrappers.
+        if (nativeKeyboardGame() && remoteKey(event.getKeyCode()) != null) return false;
         if (inputPort != null) {
             String key = remoteKey(event.getKeyCode());
             if (key != null) {
@@ -406,6 +428,18 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
             case KeyEvent.KEYCODE_BUTTON_A: return "Enter";
             default: return null;
         }
+    }
+
+    private static boolean confirmKey(int code) {
+        return code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
+                || code == KeyEvent.KEYCODE_NUMPAD_ENTER || code == KeyEvent.KEYCODE_BUTTON_A;
+    }
+
+    private boolean nativeKeyboardGame() {
+        String id = entry.id();
+        return "runner".equals(id) || "breakout".equals(id) || "astro".equals(id)
+                || "hop".equals(id) || "bubbles".equals(id)
+                || "golf".equals(id) || "pinball".equals(id);
     }
 
     @Override public void destroy() {

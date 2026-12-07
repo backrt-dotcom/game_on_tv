@@ -197,15 +197,29 @@ final class SystemBrowserGameScreen implements GameRuntimeEntry {
                 + "ArrowLeft:['ArrowLeft','ArrowLeft'],ArrowRight:['ArrowRight','ArrowRight'],"
                 + "Shift:['Shift','ShiftLeft'],Space:[' ','Space'],Enter:['Enter','Enter'],"
                 + "Escape:['Escape','Escape'],r:['r','KeyR']};var pair=keys[" + JSONObject.quote(key) + "];"
-                + "if(!pair)return;var target=document.activeElement||document.body||document;"
-                + "target.dispatchEvent(new KeyboardEvent('" + (down ? "keydown" : "keyup")
-                + "',{key:pair[0],code:pair[1],bubbles:true,cancelable:true}));})()";
+                + "if(!pair)return;var target=" + ("kart".equals(entry.id())
+                ? "document.activeElement||document.body||document" : "document.body||document") + ";"
+                + "var codes={ArrowUp:38,ArrowDown:40,ArrowLeft:37,ArrowRight:39,Shift:16,Space:32,Enter:13,Escape:27,r:82};"
+                + "var event=new KeyboardEvent('" + (down ? "keydown" : "keyup")
+                + "',{key:pair[0],code:pair[1],bubbles:true,cancelable:true});"
+                + "Object.defineProperty(event,'keyCode',{value:codes[" + JSONObject.quote(key) + "]});"
+                + "Object.defineProperty(event,'which',{value:codes[" + JSONObject.quote(key) + "]});"
+                + "target.dispatchEvent(event);})()";
         browser.evaluateJavascript(script, null);
         if (down) lastExitBackAt = 0;
     }
 
     private void handleBack() {
         if (!loaded || browser == null) { exit.run(); return; }
+        if (!"kart".equals(entry.id())) {
+            long now = SystemClock.elapsedRealtime();
+            if (now - lastExitBackAt <= 2200) { exit.run(); return; }
+            input("Escape", true);
+            input("Escape", false);
+            lastExitBackAt = now;
+            Toast.makeText(host, "再按一次返回退出游戏", Toast.LENGTH_SHORT).show();
+            return;
+        }
         browser.evaluateJavascript("(function(){var step=document.querySelector('li[aria-current=\"step\"]');"
                 + "return location.pathname==='/'||(location.pathname.startsWith('/play')"
                 + "&&step&&/^1\\b/.test(step.textContent.trim()))})()", result -> {
@@ -232,7 +246,8 @@ final class SystemBrowserGameScreen implements GameRuntimeEntry {
                 connectionCard.setVisibility(connectionCard.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
             return true;
         }
-        String key = remoteKey(event.getKeyCode());
+        String key = arcadeKeyboardGame() && confirmKey(event.getKeyCode())
+                ? "Space" : remoteKey(event.getKeyCode());
         if (key != null) {
             if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) input(key, true);
             else if (event.getAction() == KeyEvent.ACTION_UP) input(key, false);
@@ -253,6 +268,18 @@ final class SystemBrowserGameScreen implements GameRuntimeEntry {
             case KeyEvent.KEYCODE_BUTTON_A: return "Enter";
             default: return null;
         }
+    }
+
+    private boolean arcadeKeyboardGame() {
+        String id = entry.id();
+        return "runner".equals(id) || "breakout".equals(id) || "astro".equals(id)
+                || "hop".equals(id) || "bubbles".equals(id)
+                || "golf".equals(id) || "pinball".equals(id);
+    }
+
+    private static boolean confirmKey(int code) {
+        return code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
+                || code == KeyEvent.KEYCODE_NUMPAD_ENTER || code == KeyEvent.KEYCODE_BUTTON_A;
     }
 
     @Override public void stop() {
