@@ -10,7 +10,7 @@
   "maxBaseVersionCode": 2147483647,
   "plugin": {
     "name": "game_kart.apk",
-    "url": "https://github.com/backrt-dotcom/game_on_tv/releases/download/gameontv-components-v1.0.4/game_kart.apk",
+    "url": "https://github.com/backrt-dotcom/game_on_tv/releases/download/gameontv-components-v1.0.11/game_kart.apk",
     "sizeBytes": 14368,
     "sha256": "59c468013b8530b0fdda6a290c3686ed17975e2d333e551232f52f3b63308e61"
   }

@@ -1,0 +1,17 @@
+{
+  "packageName": "com.backrt.gameontv.arcade.plugin",
+  "versionCode": 4,
+  "versionName": "1.0.3",
+  "signingCertificateSha256": "f1fdefbecd440a9a197f23e5632b0cb4769878d5adb99c0a2f4c09c1c1dbc0ac",
+  "id": "pinball",
+  "entryClass": "com.backrt.gameontv.arcade.ArcadeGamePlugin$Pinball",
+  "baseApiVersion": 1,
+  "minBaseVersionCode": 1,
+  "maxBaseVersionCode": 2147483647,
+  "plugin": {
+    "name": "game_arcade.apk",
+    "url": "https://github.com/backrt-dotcom/game_on_tv/releases/download/gameontv-components-v1.0.11/game_arcade.apk",
+    "sizeBytes": 13382,
+    "sha256": "f5b1bd5b3d4ba405d1dc8cfea9488ac8670d28c022fd6e4d57f5f03cbc8ca189"
+  }
+}
