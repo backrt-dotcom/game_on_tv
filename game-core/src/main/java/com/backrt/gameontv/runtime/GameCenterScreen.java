@@ -22,6 +22,8 @@ import androidx.annotation.NonNull;
 import androidx.leanback.widget.HorizontalGridView;
 import androidx.leanback.widget.VerticalGridView;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager.widget.PagerAdapter;
+import androidx.viewpager.widget.ViewPager;
 import com.backrt.gameontv.api.GameRuntimeEntry;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -51,7 +53,9 @@ public final class GameCenterScreen implements GameRuntimeEntry {
     private GameContentRepository repository;
     private GameRuntimeEntry browser;
     private GameListing currentDetail;
-    private View screenshotOverlay, screenshotReturnFocus;
+    private View screenshotOverlay;
+    private ViewPager screenshotPager;
+    private int screenshotReturnPosition;
     private boolean visible, destroyed, busy, consumeGameBackUp, chinese, directLaunch;
     private String selected, requestedGame;
     private int sidePadding;
@@ -356,7 +360,7 @@ public final class GameCenterScreen implements GameRuntimeEntry {
         selected = game.id;
         detailStatus = null;
         screenshotOverlay = null;
-        screenshotReturnFocus = null;
+        screenshotPager = null;
         VerticalGridView detail = new VerticalGridView(host);
         detailBody = detail;
         detail.setNumColumns(1);
@@ -405,9 +409,17 @@ public final class GameCenterScreen implements GameRuntimeEntry {
         page.setOrientation(LinearLayout.VERTICAL);
         page.setClipChildren(false);
         page.setClipToPadding(false);
-        TextView back = label(text("‹  所有游戏", "‹  All games"), 16, true);
-        back.setPadding(dp(16), dp(9), dp(16), dp(9));
-        focusButton(back, false);
+        TextView back = label(text("←  游戏中心", "←  Game center"), 15, true);
+        back.setTextColor(MUTED);
+        back.setPadding(dp(12), dp(8), dp(12), dp(8));
+        back.setBackground(pill(Color.TRANSPARENT, Color.TRANSPARENT, 12, 0));
+        back.setFocusable(true);
+        back.setClickable(true);
+        back.setOnFocusChangeListener((v, focused) -> {
+            back.setTextColor(focused ? BLUE : MUTED);
+            back.setBackground(pill(focused ? 0xffe5f0fc : Color.TRANSPARENT,
+                    focused ? BLUE : Color.TRANSPARENT, 12, focused ? 2 : 0));
+        });
         back.setOnClickListener(v -> showCatalog());
         page.addView(back, new LinearLayout.LayoutParams(-2, -2));
         int bannerArt = art(game.id, "feature");
@@ -581,7 +593,7 @@ public final class GameCenterScreen implements GameRuntimeEntry {
                     thumb.setBackground(pill(Color.WHITE, focused ? BLUE : 0xffdce3eb, 16, focused ? 4 : 2));
                     animateFocus(thumb, focused);
                 });
-                thumb.setOnClickListener(v -> showScreenshot(resource, thumb));
+                thumb.setOnClickListener(v -> showScreenshot(shots, position));
                 thumb.setOnKeyListener((v, code, event) -> {
                     if (event.getAction() == KeyEvent.ACTION_DOWN && code == KeyEvent.KEYCODE_DPAD_UP) {
                         focusDetailView(2, "game_base_detail_controls");
@@ -619,38 +631,87 @@ public final class GameCenterScreen implements GameRuntimeEntry {
         });
     }
 
-    private void showScreenshot(int resource, View thumbnail) {
+    private void showScreenshot(List<Integer> shots, int initialPosition) {
         if (screenshotOverlay != null) return;
         FrameLayout overlay = new FrameLayout(host);
         overlay.setBackgroundColor(0xf20b1424);
         overlay.setFocusable(true);
         overlay.setFocusableInTouchMode(true);
         overlay.setClickable(true);
-        ImageView full = artwork(resource);
-        full.setBackgroundColor(Color.TRANSPARENT);
-        full.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        FrameLayout.LayoutParams fullParams = new FrameLayout.LayoutParams(-1, -1);
-        fullParams.setMargins(dp(65), dp(65), dp(65), dp(65));
-        overlay.addView(full, fullParams);
-        TextView close = label(text("返回  ·  按确定或返回键", "Close  ·  Press OK or Back"), 15, true);
+        ViewPager pager = new ViewPager(host);
+        pager.setId(View.generateViewId());
+        pager.setAdapter(new PagerAdapter() {
+            @Override public int getCount() { return shots.size(); }
+            @Override public boolean isViewFromObject(@NonNull View view, @NonNull Object object) {
+                return view == object;
+            }
+            @NonNull @Override public Object instantiateItem(@NonNull android.view.ViewGroup container, int position) {
+                ImageView image = new ImageView(host);
+                image.setImageResource(shots.get(position));
+                image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                image.setPadding(dp(66), dp(74), dp(66), dp(68));
+                container.addView(image, new android.view.ViewGroup.LayoutParams(-1, -1));
+                return image;
+            }
+            @Override public void destroyItem(@NonNull android.view.ViewGroup container, int position,
+                                              @NonNull Object object) {
+                container.removeView((View) object);
+            }
+        });
+        overlay.addView(pager, new FrameLayout.LayoutParams(-1, -1));
+        TextView close = label(text("←  返回详情", "←  Back to details"), 15, true);
         close.setTextColor(Color.WHITE);
+        close.setPadding(dp(12), dp(7), dp(12), dp(7));
+        close.setBackground(pill(0x66405470, Color.TRANSPARENT, 12, 0));
+        close.setOnClickListener(v -> closeScreenshot());
         FrameLayout.LayoutParams closeParams = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.LEFT);
         closeParams.setMargins(dp(42), dp(28), 0, 0);
         overlay.addView(close, closeParams);
-        overlay.setOnClickListener(v -> closeScreenshot());
-        screenshotReturnFocus = thumbnail;
+        LinearLayout dots = new LinearLayout(host);
+        dots.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams dotsParams = new FrameLayout.LayoutParams(-2, -2,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        dotsParams.bottomMargin = dp(27);
+        overlay.addView(dots, dotsParams);
+        screenshotReturnPosition = initialPosition;
+        pager.addOnPageChangeListener(new ViewPager.SimpleOnPageChangeListener() {
+            @Override public void onPageSelected(int position) {
+                screenshotReturnPosition = position;
+                updatePagerDots(dots, shots.size(), position);
+            }
+        });
+        pager.setCurrentItem(initialPosition, false);
+        updatePagerDots(dots, shots.size(), initialPosition);
         screenshotOverlay = overlay;
+        screenshotPager = pager;
         root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
         overlay.requestFocus();
+    }
+
+    private void updatePagerDots(LinearLayout dots, int count, int selectedPage) {
+        dots.removeAllViews();
+        for (int i = 0; i < count; i++) {
+            View dot = new View(host);
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(i == selectedPage ? Color.WHITE : Color.TRANSPARENT);
+            circle.setStroke(dp(2), Color.WHITE);
+            dot.setBackground(circle);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(10), dp(10));
+            params.leftMargin = dp(6);
+            params.rightMargin = dp(6);
+            dots.addView(dot, params);
+        }
+        dots.setContentDescription(text("第 " + (selectedPage + 1) + " 张，共 " + count + " 张",
+                "Screenshot " + (selectedPage + 1) + " of " + count));
     }
 
     private void closeScreenshot() {
         if (screenshotOverlay == null) return;
         root.removeView(screenshotOverlay);
         screenshotOverlay = null;
-        View previous = screenshotReturnFocus;
-        screenshotReturnFocus = null;
-        if (previous != null) previous.requestFocus();
+        screenshotPager = null;
+        focusDetailView(3, "game_base_shot_" + screenshotReturnPosition);
     }
 
     private void showCatalog() {
@@ -658,7 +719,7 @@ public final class GameCenterScreen implements GameRuntimeEntry {
         detailBody = null;
         detailStatus = null;
         screenshotOverlay = null;
-        screenshotReturnFocus = null;
+        screenshotPager = null;
         root.removeAllViews();
         root.addView(catalog, new FrameLayout.LayoutParams(-1, -1));
         host.setContentView(root);
@@ -727,6 +788,13 @@ public final class GameCenterScreen implements GameRuntimeEntry {
             int code = event.getKeyCode();
             if (event.getAction() == KeyEvent.ACTION_UP && (code == KeyEvent.KEYCODE_BACK
                     || code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER)) closeScreenshot();
+            if (event.getAction() == KeyEvent.ACTION_DOWN && screenshotPager != null) {
+                if (code == KeyEvent.KEYCODE_DPAD_LEFT)
+                    screenshotPager.setCurrentItem(Math.max(0, screenshotPager.getCurrentItem() - 1), true);
+                else if (code == KeyEvent.KEYCODE_DPAD_RIGHT)
+                    screenshotPager.setCurrentItem(Math.min(screenshotPager.getAdapter().getCount() - 1,
+                            screenshotPager.getCurrentItem() + 1), true);
+            }
             return true;
         }
         if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
