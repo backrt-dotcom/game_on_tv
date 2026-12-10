@@ -1,0 +1,17 @@
+{
+  "packageName": "com.backrt.gameontv.arcade.plugin",
+  "versionCode": 6,
+  "versionName": "1.0.5",
+  "signingCertificateSha256": "f1fdefbecd440a9a197f23e5632b0cb4769878d5adb99c0a2f4c09c1c1dbc0ac",
+  "id": "geometry_jump",
+  "entryClass": "com.backrt.gameontv.arcade.LittleJsGamePlugin$GeometryJump",
+  "baseApiVersion": 1,
+  "minBaseVersionCode": 1,
+  "maxBaseVersionCode": 2147483647,
+  "plugin": {
+    "name": "game_arcade.apk",
+    "url": "https://github.com/backrt-dotcom/game_on_tv/releases/download/gameontv-components-v1.0.13/game_arcade.apk",
+    "sizeBytes": 49034,
+    "sha256": "1ff493972921d9727237e2e03286855de3cbe76e1cb1a77e45fae333bda50f7d"
+  }
+}
