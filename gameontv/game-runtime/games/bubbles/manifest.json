@@ -10,7 +10,7 @@
   "maxBaseVersionCode": 2147483647,
   "plugin": {
     "name": "game_arcade.apk",
-    "url": "https://github.com/backrt-dotcom/game_on_tv/releases/download/gameontv-components-v1.0.11/game_arcade.apk",
+    "url": "https://github.com/backrt-dotcom/game_on_tv/releases/download/gameontv-components-v1.0.12/game_arcade.apk",
     "sizeBytes": 13382,
     "sha256": "f5b1bd5b3d4ba405d1dc8cfea9488ac8670d28c022fd6e4d57f5f03cbc8ca189"
   }
