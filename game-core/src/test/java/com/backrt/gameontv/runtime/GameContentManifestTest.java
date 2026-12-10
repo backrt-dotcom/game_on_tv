@@ -54,6 +54,11 @@ public class GameContentManifestTest {
         JSONObject bad = catalog.getJSONArray("games").getJSONObject(0);
         bad.put("detail", "hidden\u202e text");
         try { new GameListing(bad); fail("Invalid catalog copy"); } catch (java.io.IOException expected) { }
+        bad.remove("detail");
+        bad.put("category", "racing");
+        assertEquals("racing", new GameListing(bad).category);
+        bad.put("category", "other");
+        try { new GameListing(bad); fail("Invalid category"); } catch (java.io.IOException expected) { }
     }
     @Test public void capsMetadataResponses() throws Exception {
         assertArrayEquals(new byte[]{1, 2}, GameNetwork.read(new java.io.ByteArrayInputStream(new byte[]{1, 2}), 2));

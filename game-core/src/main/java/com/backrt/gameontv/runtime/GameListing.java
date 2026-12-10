@@ -10,7 +10,7 @@ import java.util.List;
 /** Small catalog contract; game-specific code and controls are never bundled into this list. */
 final class GameListing {
     final String id, pluginId, title, titleEn, description, descriptionEn;
-    final String detail, detailEn, controls, controlsEn, genre, genreEn, packageName, entryClass;
+    final String detail, detailEn, controls, controlsEn, genre, genreEn, category, packageName, entryClass;
 
     GameListing(JSONObject item) throws Exception {
         id = item.getString("id");
@@ -32,6 +32,9 @@ final class GameListing {
         controlsEn = text(item.optString("controlsEn", controls), 160);
         genre = text(item.optString("genre", "游戏"), 40);
         genreEn = text(item.optString("genreEn", "Game"), 40);
+        category = item.optString("category", "arcade");
+        if (!category.matches("racing|action|shooter|arcade|puzzle|sports|strategy|rpg|retro"))
+            throw new IOException("Invalid game category");
     }
 
     static boolean validId(String id) { return id != null && id.matches("[a-z][a-z0-9_]{0,39}"); }

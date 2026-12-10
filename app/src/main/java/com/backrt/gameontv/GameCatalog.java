@@ -33,6 +33,8 @@ final class GameCatalog {
    text(g.optString("detail"),600);text(g.optString("detailEn"),600);
    text(g.optString("controls"),160);text(g.optString("controlsEn"),160);
    text(g.optString("genre"),40);text(g.optString("genreEn"),40);
+   if(!g.optString("category","arcade").matches("racing|action|shooter|arcade|puzzle|sports|strategy|rpg|retro"))
+    throw new IOException("Invalid game category");
   }
   return root;
  }

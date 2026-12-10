@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Game on TV · 烽火守望遥控器</title>
+<style>
+  :root{font-family:system-ui,-apple-system,sans-serif;color:#f6f7ec;background:#121b1e}
+  *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;touch-action:none}
+  body{background:radial-gradient(circle at 80% 10%,#39534d,#15252a 60%,#0c171c)}
+  header{height:58px;display:flex;justify-content:center;align-items:center;gap:10px;padding:5px 12px;background:#102023ee}
+  header strong{font-size:15px;white-space:nowrap}header input{width:68px;height:39px;border:1px solid #d7bf83;border-radius:9px;background:#263b3b;color:#fff;text-align:center;font-size:19px;letter-spacing:2px}
+  #status{font-size:12px;color:#bbd4ce}#status.error{color:#ffb79c}#status.ok{color:#9de8bb}
+  main{height:calc(100vh - 58px);height:calc(100dvh - 58px);display:grid;grid-template-columns:minmax(0,1.8fr) minmax(230px,1fr);gap:12px;padding:10px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  .pad{position:relative;min-width:0;min-height:0;border:2px solid #d7bd7b;border-radius:22px;overflow:hidden;background:linear-gradient(135deg,#3d605880,#18332e),repeating-linear-gradient(0deg,transparent 0 30px,#ffffff0e 31px 32px);touch-action:none}
+  .pad:before{content:'触控电视画面 · 点击选择 · 拖动平移';position:absolute;top:16px;left:16px;color:#deeadb;font-size:13px;pointer-events:none}
+  .cursor{position:absolute;left:50%;top:50%;width:24px;height:24px;border:3px solid #fff7d3;border-radius:50%;background:#f7b65c9c;box-shadow:0 0 0 6px #f7bd6140;transform:translate(-50%,-50%);pointer-events:none}
+  .buttons{min-height:0;display:flex;flex-direction:column;gap:8px}.group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.towers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  button{min-width:0;min-height:42px;padding:5px;border:2px solid #c5ac70aa;border-radius:13px;background:#315048;color:#fff;font:700 14px system-ui;touch-action:none;user-select:none}
+  button:active,button.active{background:#6f8b56;transform:scale(.97)}.primary{min-height:66px;background:linear-gradient(135deg,#d89345,#a94931);border-color:#ffe0a1;font-size:18px}.hint{color:#b8d3c7;font-size:12px;line-height:1.3;text-align:center}
+  @media(orientation:portrait){main{grid-template-columns:1fr;grid-template-rows:minmax(130px,42%) minmax(0,1fr);gap:7px}.buttons{gap:5px}.group,.towers{gap:5px}button{min-height:37px;font-size:12px}.primary{min-height:49px;font-size:15px}.pad:before{font-size:11px;top:9px;left:9px}.hint{display:none}}
+</style>
+</head>
+<body>
+<header><strong>烽火守望</strong><input id="code" inputmode="numeric" maxlength="4" placeholder="电视码" aria-label="电视上的四位码"><span id="status" role="status">输入电视码</span></header>
+<main>
+  <div class="pad" id="pad" aria-label="触控电视画面的操作区"><div class="cursor" id="cursor"></div></div>
+  <div class="buttons">
+    <div class="group"><button class="primary" data-key="Space">开始下一波</button><button data-key="c">接管 / AI</button></div>
+    <div class="towers"><button data-key="1">塔 1</button><button data-key="2">塔 2</button><button data-key="3">塔 3</button><button data-key="4">塔 4</button></div>
+    <div class="group"><button data-key="u">升级塔</button><button data-key="x">出售塔</button><button data-key="Tab">变速</button><button data-key="p">暂停 / 继续</button></div>
+    <button data-key="Escape">关闭菜单</button>
+    <button data-key="Back">返回游戏中心</button>
+    <div class="hint">在触控区点击电视画面对应位置；拖动可移动地图。</div>
+  </div>
+</main>
+<script>
+const code=document.getElementById('code'),status=document.getElementById('status'),pad=document.getElementById('pad'),cursor=document.getElementById('cursor');
+const saved=location.hash.match(/code=(\d{4})/);if(saved){code.value=saved[1];history.replaceState(null,'',location.pathname)}
+let connected='',connectTimer='',active=null,lastMove=0,pointerQueue=Promise.resolve();const pending=new Map();
+function message(value,kind=''){status.textContent=value;status.className=kind}
+function valid(){if(/^\d{4}$/.test(code.value))return true;message('输入电视码','error');return false}
+function connect(){if(!valid()||connected===code.value)return;fetch('/connect',{method:'POST',headers:{'Content-Type':'text/plain'},body:'code='+code.value,cache:'no-store'}).then(r=>{if(r.ok){connected=code.value;message('已连接','ok')}else message('电视码错误','error')}).catch(()=>message('连接失败','error'))}
+code.addEventListener('input',()=>{connected='';clearTimeout(connectTimer);if(/^\d{4}$/.test(code.value))connectTimer=setTimeout(connect,250)});if(saved)connect();
+function sendKey(key,down){if(!valid())return;const next=(pending.get(key)||Promise.resolve()).catch(()=>{}).then(()=>fetch('/key',{method:'POST',headers:{'Content-Type':'text/plain'},body:'code='+code.value+'&key='+key+'&down='+(down?1:0),cache:'no-store'})).then(r=>{if(!r.ok)message(r.status===503?'游戏加载中':'连接中断','error')}).catch(()=>message('连接失败','error'));pending.set(key,next)}
+function sendPointer(x,y,state){if(!valid())return;pointerQueue=pointerQueue.catch(()=>{}).then(()=>fetch('/pointer',{method:'POST',headers:{'Content-Type':'text/plain'},body:'code='+code.value+'&x='+x.toFixed(4)+'&y='+y.toFixed(4)+'&state='+state,cache:'no-store'})).then(r=>{if(!r.ok)message(r.status===503?'游戏加载中':'连接中断','error')}).catch(()=>message('连接失败','error'))}
+function point(e,state){const r=pad.getBoundingClientRect(),x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));cursor.style.left=(x*100)+'%';cursor.style.top=(y*100)+'%';sendPointer(x,y,state)}
+pad.addEventListener('pointerdown',e=>{e.preventDefault();if(active!==null)return;active=e.pointerId;pad.setPointerCapture(active);point(e,'down')});pad.addEventListener('pointermove',e=>{if(e.pointerId!==active||Date.now()-lastMove<35)return;lastMove=Date.now();point(e,'move')});
+function release(e){if(e.pointerId!==active)return;active=null;point(e,'up')}['pointerup','pointercancel','lostpointercapture'].forEach(type=>pad.addEventListener(type,release));
+document.querySelectorAll('button[data-key]').forEach(button=>{let held=null;button.addEventListener('pointerdown',e=>{e.preventDefault();if(held!==null)return;held=e.pointerId;button.setPointerCapture(held);button.classList.add('active');sendKey(button.dataset.key,true)});const end=e=>{if(e.pointerId!==held)return;held=null;button.classList.remove('active');sendKey(button.dataset.key,false)};['pointerup','pointercancel','lostpointercapture'].forEach(type=>button.addEventListener(type,end))});
+window.addEventListener('pagehide',()=>{if(active!==null)sendPointer(.5,.5,'up')});
+</script>
+</body>
+</html>

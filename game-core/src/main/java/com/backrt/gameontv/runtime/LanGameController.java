@@ -23,6 +23,7 @@ public final class LanGameController implements Closeable {
         boolean ready();
         void connected();
         void key(String key, boolean down);
+        void pointer(float x, float y, String state);
     }
 
     private final ServerSocket server;
@@ -113,7 +114,8 @@ public final class LanGameController implements Closeable {
             return;
         }
         boolean connect = "POST /connect HTTP/1.1".equals(request);
-        if ((!connect && !"POST /key HTTP/1.1".equals(request)) || length < 1 || length > 128) {
+        boolean pointer = "POST /pointer HTTP/1.1".equals(request);
+        if ((!connect && !pointer && !"POST /key HTTP/1.1".equals(request)) || length < 1 || length > 128) {
             reply(out, 404, "Not found", "text/plain"); return;
         }
         byte[] bytes = new byte[length];
@@ -123,7 +125,7 @@ public final class LanGameController implements Closeable {
             bytes[i] = (byte) b;
         }
         String[] fields = new String(bytes, UTF8).split("&");
-        String submitted = null, key = null, down = null;
+        String submitted = null, key = null, down = null, x = null, y = null, state = null;
         for (String field : fields) {
             int equals = field.indexOf('=');
             if (equals < 0) continue;
@@ -131,6 +133,9 @@ public final class LanGameController implements Closeable {
             if ("code".equals(name)) submitted = value;
             else if ("key".equals(name)) key = value;
             else if ("down".equals(name)) down = value;
+            else if ("x".equals(name)) x = value;
+            else if ("y".equals(name)) y = value;
+            else if ("state".equals(name)) state = value;
         }
         if (submitted == null || !MessageDigest.isEqual(code.getBytes(UTF8), submitted.getBytes(UTF8))) {
             if (++failures >= 5) close();
@@ -141,9 +146,32 @@ public final class LanGameController implements Closeable {
             reply(out, 200, "OK", "text/plain");
             return;
         }
+        if (pointer) {
+            float px, py;
+            try {
+                px = Float.parseFloat(x);
+                py = Float.parseFloat(y);
+            } catch (NumberFormatException | NullPointerException invalid) {
+                reply(out, 400, "Bad pointer", "text/plain"); return;
+            }
+            if (Float.isNaN(px) || Float.isInfinite(px) || Float.isNaN(py) || Float.isInfinite(py)
+                    || px < 0 || px > 1 || py < 0 || py > 1
+                    || !("move".equals(state) || "down".equals(state) || "up".equals(state))) {
+                reply(out, 400, "Bad pointer", "text/plain"); return;
+            }
+            if (!listener.ready()) { reply(out, 503, "Game loading", "text/plain"); return; }
+            markConnected();
+            listener.pointer(px, py, state);
+            reply(out, 200, "OK", "text/plain");
+            return;
+        }
         if (!("ArrowUp".equals(key) || "ArrowDown".equals(key) || "ArrowLeft".equals(key)
                 || "ArrowRight".equals(key) || "Shift".equals(key) || "Space".equals(key)
-                || "Enter".equals(key) || "Escape".equals(key) || "Back".equals(key) || "r".equals(key))
+                || "Enter".equals(key) || "Escape".equals(key) || "Back".equals(key) || "r".equals(key)
+                || "w".equals(key) || "a".equals(key) || "s".equals(key) || "d".equals(key)
+                || "f".equals(key) || "g".equals(key) || "c".equals(key) || "p".equals(key)
+                || "u".equals(key) || "x".equals(key) || "Tab".equals(key)
+                || "1".equals(key) || "2".equals(key) || "3".equals(key) || "4".equals(key))
                 || !("0".equals(down) || "1".equals(down))) {
             reply(out, 400, "Bad key", "text/plain"); return;
         }

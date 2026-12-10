@@ -28,6 +28,7 @@ import androidx.viewpager.widget.ViewPager;
 import com.backrt.gameontv.api.GameRuntimeEntry;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -141,7 +142,14 @@ public final class GameCenterScreen implements GameRuntimeEntry {
             return;
         }
         GameListing featured = games.get(0);
-        int rows = games.size() > 5 ? 5 : games.size() > 1 ? 4 : 3;
+        Map<String, List<GameListing>> groups = new LinkedHashMap<>();
+        for (String category : new String[]{"racing", "action", "rpg", "shooter", "arcade", "puzzle", "sports", "strategy", "retro"})
+            groups.put(category, new ArrayList<>());
+        for (GameListing game : games) groups.get(game.category).add(game);
+        List<String> categories = new ArrayList<>();
+        for (Map.Entry<String, List<GameListing>> group : groups.entrySet())
+            if (!group.getValue().isEmpty()) categories.add(group.getKey());
+        int rows = categories.size() + 3;
         homeBody.setAdapter(new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
             @NonNull @Override public RecyclerView.ViewHolder onCreateViewHolder(@NonNull android.view.ViewGroup parent, int viewType) {
                 FrameLayout frame = new FrameLayout(host);
@@ -169,10 +177,9 @@ public final class GameCenterScreen implements GameRuntimeEntry {
                     feature.addView(hero, heroParams);
                     tiles.put(featured.id, hero);
                     row = feature;
-                } else if (position == 2) {
-                    row = shelf(text("本周推荐", "This week"), games, 1, Math.min(5, games.size()));
-                } else if (games.size() > 5 && position == 3) {
-                    row = shelf(text("继续探索", "Explore more"), games, 5, games.size());
+                } else if (position < categories.size() + 2) {
+                    String category = categories.get(position - 2);
+                    row = shelf(categoryTitle(category), groups.get(category), position == 2);
                 } else {
                     TextView foot = label(text("选中游戏查看详情  ·  用遥控器或手机操作",
                             "Select a game for details  ·  Play with a remote or phone"), 13, false);
@@ -285,7 +292,21 @@ public final class GameCenterScreen implements GameRuntimeEntry {
         return hero;
     }
 
-    private View shelf(String title, List<GameListing> games, int from, int to) {
+    private String categoryTitle(String category) {
+        switch (category) {
+            case "racing": return text("竞速", "Racing");
+            case "action": return text("动作冒险", "Action & Adventure");
+            case "shooter": return text("射击", "Shooters");
+            case "puzzle": return text("益智解谜", "Puzzles");
+            case "sports": return text("体育竞技", "Sports");
+            case "strategy": return text("策略", "Strategy");
+            case "rpg": return text("角色扮演", "Role-playing");
+            case "retro": return text("复古游戏", "Retro Games");
+            default: return text("街机休闲", "Arcade & Casual");
+        }
+    }
+
+    private View shelf(String title, List<GameListing> games, boolean firstShelf) {
         LinearLayout section = new LinearLayout(host);
         section.setOrientation(LinearLayout.VERTICAL);
         section.setClipChildren(false);
@@ -310,11 +331,11 @@ public final class GameCenterScreen implements GameRuntimeEntry {
                 return new RecyclerView.ViewHolder(frame) {};
             }
             @Override public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
-                GameListing game = games.get(from + position);
+                GameListing game = games.get(position);
                 FrameLayout frame = (FrameLayout) holder.itemView;
                 frame.removeAllViews();
                 View card = gameCard(game);
-                if (from == 1) {
+                if (firstShelf) {
                     if (position == 0) card.setTag("game_base_home_first_card");
                     card.setOnKeyListener((v, keyCode, event) -> {
                         if (keyCode == KeyEvent.KEYCODE_DPAD_UP && event.getAction() == KeyEvent.ACTION_DOWN) {
@@ -325,9 +346,9 @@ public final class GameCenterScreen implements GameRuntimeEntry {
                     });
                 }
                 frame.addView(card, new FrameLayout.LayoutParams(-1, -1));
-                tiles.put(game.id, card);
+                if (!tiles.containsKey(game.id)) tiles.put(game.id, card);
             }
-            @Override public int getItemCount() { return to - from; }
+            @Override public int getItemCount() { return games.size(); }
         });
         LinearLayout.LayoutParams stripParams = new LinearLayout.LayoutParams(-1, cardSize(204));
         stripParams.bottomMargin = dp(17);

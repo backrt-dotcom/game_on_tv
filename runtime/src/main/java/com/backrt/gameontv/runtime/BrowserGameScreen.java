@@ -174,6 +174,9 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
                             @Override public void key(String key, boolean down) {
                                 host.runOnUiThread(() -> { if (!destroyed) input(key, down); });
                             }
+                            @Override public void pointer(float x, float y, String state) {
+                                host.runOnUiThread(() -> { if (!destroyed) inputPointer(x, y, state); });
+                            }
                         });
                 showConnection(root, controller.url(), code);
             } catch (IOException ignored) { showMessage(root, "局域网遥控器启动失败"); }
@@ -365,6 +368,21 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
             case "Enter": code = KeyEvent.KEYCODE_ENTER; break;
             case "Escape": code = KeyEvent.KEYCODE_ESCAPE; break;
             case "r": code = KeyEvent.KEYCODE_R; break;
+            case "w": code = KeyEvent.KEYCODE_W; break;
+            case "a": code = KeyEvent.KEYCODE_A; break;
+            case "s": code = KeyEvent.KEYCODE_S; break;
+            case "d": code = KeyEvent.KEYCODE_D; break;
+            case "f": code = KeyEvent.KEYCODE_F; break;
+            case "g": code = KeyEvent.KEYCODE_G; break;
+            case "c": code = KeyEvent.KEYCODE_C; break;
+            case "p": code = KeyEvent.KEYCODE_P; break;
+            case "u": code = KeyEvent.KEYCODE_U; break;
+            case "x": code = KeyEvent.KEYCODE_X; break;
+            case "Tab": code = KeyEvent.KEYCODE_TAB; break;
+            case "1": code = KeyEvent.KEYCODE_1; break;
+            case "2": code = KeyEvent.KEYCODE_2; break;
+            case "3": code = KeyEvent.KEYCODE_3; break;
+            case "4": code = KeyEvent.KEYCODE_4; break;
             default: return;
         }
         long now = SystemClock.uptimeMillis();
@@ -376,6 +394,20 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
                 down ? KeyEvent.ACTION_DOWN : KeyEvent.ACTION_UP, code, 0, 0,
                 KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD);
         host.dispatchKeyEvent(event);
+    }
+
+    private void inputPointer(float x, float y, String state) {
+        if (inputPort == null) return;
+        try {
+            JSONObject message = new JSONObject();
+            message.put("action", "pointer");
+            message.put("x", x);
+            message.put("y", y);
+            message.put("state", state);
+            inputPort.postMessage(message);
+        } catch (JSONException | IllegalStateException error) {
+            Log.w("GameOnTVGame", "Web pointer bridge failed", error);
+        }
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent event) {

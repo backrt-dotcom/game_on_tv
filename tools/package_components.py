@@ -48,13 +48,17 @@ def main():
   if any(n.startswith('lib/') for n in z.namelist()):raise ValueError('Arcade must not duplicate the native engine')
  name='game_arcade.apk';path=Path('releases/games/arcade')/str(m['versionCode'])/name
  plugin=export(file,path,name)
- for game,entry in [('runner','Runner'),('breakout','Breakout'),('astro','Astro'),('snake','Snake'),('labyrinth','Labyrinth'),('flap','Flap'),('blocks','Blocks'),('whac','Whac'),('hop','Hop'),('bubbles','Bubbles'),('golf','Golf'),('pinball','Pinball')]:
-  manifest=dict(m,id=game,entryClass='com.backrt.gameontv.arcade.ArcadeGamePlugin$'+entry,baseApiVersion=1,minBaseVersionCode=1,maxBaseVersionCode=2147483647,plugin=plugin)
-  write(Path('games')/game/'manifest.json',manifest)
- catalog=json.loads((root/'app/src/main/assets/game_base_catalog.json').read_text(encoding='utf-8'));write(Path('catalog.json'),catalog)
+ catalog=json.loads((root/'app/src/main/assets/game_base_catalog.json').read_text(encoding='utf-8'))
+ arcade_games=[game for game in catalog['games'] if game.get('pluginId')=='arcade']
+ for game in arcade_games:
+  if game['packageName']!=m['packageName'] or not game['entryClass'].startswith('com.backrt.gameontv.arcade.'):
+   raise ValueError('Invalid arcade entry: '+game['id'])
+  manifest=dict(m,id=game['id'],entryClass=game['entryClass'],baseApiVersion=1,minBaseVersionCode=1,maxBaseVersionCode=2147483647,plugin=plugin)
+  write(Path('games')/game['id']/'manifest.json',manifest)
+ write(Path('catalog.json'),catalog)
  notices=out/'licenses';notices.mkdir(parents=True,exist_ok=True)
- for source in [root/'LICENSE',root/'licenses/Mozilla-MPL-2.0.txt',root/'licenses/Apache-2.0.txt',root/'licenses/OpenGames-MIT.txt',root/'licenses/GH-Arcade-MIT.txt']:
+ for source in [root/'LICENSE',root/'licenses/Mozilla-MPL-2.0.txt',root/'licenses/Apache-2.0.txt',root/'licenses/OpenGames-MIT.txt',root/'licenses/GH-Arcade-MIT.txt',root/'licenses/LittleJS-Arcade-MIT.txt',root/'licenses/NightRun-MIT.txt',root/'licenses/Driftline-BSD-2-Clause.txt',root/'licenses/Brushwild-MIT.txt',root/'licenses/Cinderwatch-MIT.txt']:
   shutil.copyfile(source,notices/source.name)
  shutil.copyfile(root/'THIRD_PARTY_NOTICES.md',out/'THIRD_PARTY_NOTICES.md')
- print('Packaged both runtime ABIs, kart and twelve arcade entries; manifests use host',host['packageName'])
+ print('Packaged both runtime ABIs, kart and',len(arcade_games),'arcade entries; manifests use host',host['packageName'])
 if __name__=='__main__':main()

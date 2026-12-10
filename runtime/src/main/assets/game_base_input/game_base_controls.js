@@ -24,10 +24,16 @@ const keys = {
   Space: [" ", "Space"],
   Enter: ["Enter", "Enter"],
   Escape: ["Escape", "Escape"],
-  r: ["r", "KeyR"]
+  r: ["r", "KeyR"],
+  w: ["w", "KeyW"], a: ["a", "KeyA"], s: ["s", "KeyS"], d: ["d", "KeyD"],
+  f: ["f", "KeyF"], g: ["g", "KeyG"], c: ["c", "KeyC"], p: ["p", "KeyP"],
+  u: ["u", "KeyU"], x: ["x", "KeyX"], Tab: ["Tab", "Tab"],
+  1: ["1", "Digit1"], 2: ["2", "Digit2"], 3: ["3", "Digit3"], 4: ["4", "Digit4"]
 };
 const keyCodes = {ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39,
-  Shift: 16, Space: 32, Enter: 13, Escape: 27, r: 82};
+  Shift: 16, Space: 32, Enter: 13, Escape: 27, r: 82,
+  w: 87, a: 65, s: 83, d: 68, f: 70, g: 71, c: 67, p: 80, u: 85, x: 88, Tab: 9,
+  1: 49, 2: 50, 3: 51, 4: 52};
 function dispatch(keyName, down, bodyTarget = false) {
   const [key, code] = keys[keyName];
   const target = bodyTarget ? (document.body || document)
@@ -41,6 +47,26 @@ function dispatch(keyName, down, bodyTarget = false) {
 }
 port.onMessage.addListener(message => {
   if (!message) return;
+  if (message.action === "pointer") {
+    if (!["move", "down", "up"].includes(message.state)
+        || !Number.isFinite(message.x) || !Number.isFinite(message.y)
+        || message.x < 0 || message.x > 1 || message.y < 0 || message.y > 1) return;
+    const x = message.x * innerWidth, y = message.y * innerHeight;
+    let cursor = document.getElementById("game-base-pointer");
+    if (!cursor) {
+      cursor = document.createElement("div");
+      cursor.id = "game-base-pointer";
+      cursor.style.cssText = "position:fixed;width:18px;height:18px;border:2px solid #fff;border-radius:50%;background:#23bfe9a0;box-shadow:0 0 8px #06172d;pointer-events:none;z-index:2147483647";
+      document.documentElement.appendChild(cursor);
+    }
+    cursor.style.left = (x - 9) + "px";
+    cursor.style.top = (y - 9) + "px";
+    window.dispatchEvent(new PointerEvent("pointer" + message.state, {
+      clientX: x, clientY: y, pointerId: 1, pointerType: "mouse", button: 0,
+      buttons: message.state === "up" ? 0 : 1, bubbles: true, cancelable: true
+    }));
+    return;
+  }
   if (message.action === "back") {
     const step = document.querySelector('li[aria-current="step"]');
     const root = location.pathname === "/" ||
