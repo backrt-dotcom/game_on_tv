@@ -90,4 +90,12 @@ public abstract class LittleJsGamePlugin implements GameContentEntry {
         @Override public String id() { return "dr_pill"; }
         @Override protected String page() { return "drPill"; }
     }
+    public static final class MoonBuggy extends LittleJsGamePlugin {
+        @Override public String id() { return "moon_buggy"; }
+        @Override protected String page() { return "moonbuggy"; }
+    }
+    public static final class TankCombat extends LittleJsGamePlugin {
+        @Override public String id() { return "tank_combat"; }
+        @Override protected String page() { return "tankCombat"; }
+    }
 }

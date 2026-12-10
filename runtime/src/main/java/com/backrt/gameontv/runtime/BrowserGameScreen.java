@@ -12,6 +12,7 @@ import android.view.Gravity;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.KeyCharacterMap;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -61,6 +62,7 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
     private LinearLayout connectionCard;
     private boolean phoneConnected;
     private long lastExitBackAt;
+    private long pointerDownAt;
     private boolean destroyed;
     private boolean started;
     private boolean loading;
@@ -397,17 +399,22 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
     }
 
     private void inputPointer(float x, float y, String state) {
-        if (inputPort == null) return;
-        try {
-            JSONObject message = new JSONObject();
-            message.put("action", "pointer");
-            message.put("x", x);
-            message.put("y", y);
-            message.put("state", state);
-            inputPort.postMessage(message);
-        } catch (JSONException | IllegalStateException error) {
-            Log.w("GameOnTVGame", "Web pointer bridge failed", error);
-        }
+        if (browser == null || session == null || !session.isOpen()) return;
+        long now = SystemClock.uptimeMillis();
+        int action;
+        if ("down".equals(state)) {
+            pointerDownAt = now;
+            action = MotionEvent.ACTION_DOWN;
+        } else if (pointerDownAt != 0 && "move".equals(state)) {
+            action = MotionEvent.ACTION_MOVE;
+        } else if (pointerDownAt != 0 && "up".equals(state)) {
+            action = MotionEvent.ACTION_UP;
+        } else return;
+        MotionEvent event = MotionEvent.obtain(pointerDownAt, now, action,
+                x * browser.getWidth(), y * browser.getHeight(), 0);
+        browser.dispatchTouchEvent(event);
+        event.recycle();
+        if (action == MotionEvent.ACTION_UP) pointerDownAt = 0;
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent event) {

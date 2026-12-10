@@ -35,14 +35,17 @@ const keyCodes = {ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39,
   w: 87, a: 65, s: 83, d: 68, f: 70, g: 71, c: 67, p: 80, u: 85, x: 88, Tab: 9,
   1: 49, 2: 50, 3: 51, 4: 52};
 function dispatch(keyName, down, bodyTarget = false) {
-  const [key, code] = keys[keyName];
+  const pair = keys[keyName] || (/^[a-z]$/.test(keyName) ? [keyName, "Key" + keyName.toUpperCase()] : null);
+  if (!pair) return;
+  const [key, code] = pair;
   const target = bodyTarget ? (document.body || document)
     : (document.activeElement || document.body || document);
   const event = new KeyboardEvent(down ? "keydown" : "keyup", {
     key, code, bubbles: true, cancelable: true
   });
-  Object.defineProperty(event, "keyCode", {value: keyCodes[keyName]});
-  Object.defineProperty(event, "which", {value: keyCodes[keyName]});
+  const keyCode = keyCodes[keyName] || keyName.toUpperCase().charCodeAt(0);
+  Object.defineProperty(event, "keyCode", {value: keyCode});
+  Object.defineProperty(event, "which", {value: keyCode});
   target.dispatchEvent(event);
 }
 port.onMessage.addListener(message => {
@@ -61,10 +64,17 @@ port.onMessage.addListener(message => {
     }
     cursor.style.left = (x - 9) + "px";
     cursor.style.top = (y - 9) + "px";
-    window.dispatchEvent(new PointerEvent("pointer" + message.state, {
-      clientX: x, clientY: y, pointerId: 1, pointerType: "mouse", button: 0,
-      buttons: message.state === "up" ? 0 : 1, bubbles: true, cancelable: true
-    }));
+    const hit = document.elementFromPoint(x, y) || document.body || document;
+    if (message.state === "down") window.__gameBasePointerTarget = hit;
+    const target = window.__gameBasePointerTarget || hit;
+    const options = {clientX: x, clientY: y, pointerId: 1, pointerType: "mouse", button: 0,
+      buttons: message.state === "up" ? 0 : 1, bubbles: true, cancelable: true};
+    if (window.PointerEvent) target.dispatchEvent(new PointerEvent("pointer" + message.state, options));
+    target.dispatchEvent(new MouseEvent("mouse" + message.state, options));
+    if (message.state === "up") {
+      if (target === hit) target.dispatchEvent(new MouseEvent("click", options));
+      window.__gameBasePointerTarget = null;
+    }
     return;
   }
   if (message.action === "back") {
@@ -75,7 +85,7 @@ port.onMessage.addListener(message => {
     else { dispatch("Escape", true); dispatch("Escape", false); }
     return;
   }
-  if (!Object.prototype.hasOwnProperty.call(keys, message.key)
+  if (!(Object.prototype.hasOwnProperty.call(keys, message.key) || /^[a-z]$/.test(message.key))
       || typeof message.down !== "boolean") return;
   dispatch(message.key, message.down, message.bodyTarget === true);
 });

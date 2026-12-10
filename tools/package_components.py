@@ -57,7 +57,7 @@ def main():
   write(Path('games')/game['id']/'manifest.json',manifest)
  write(Path('catalog.json'),catalog)
  notices=out/'licenses';notices.mkdir(parents=True,exist_ok=True)
- for source in [root/'LICENSE',root/'licenses/Mozilla-MPL-2.0.txt',root/'licenses/Apache-2.0.txt',root/'licenses/OpenGames-MIT.txt',root/'licenses/GH-Arcade-MIT.txt',root/'licenses/LittleJS-Arcade-MIT.txt',root/'licenses/NightRun-MIT.txt',root/'licenses/Driftline-BSD-2-Clause.txt',root/'licenses/Brushwild-MIT.txt',root/'licenses/Cinderwatch-MIT.txt']:
+ for source in [root/'LICENSE',root/'licenses/Mozilla-MPL-2.0.txt',root/'licenses/Apache-2.0.txt',root/'licenses/OpenGames-MIT.txt',root/'licenses/GH-Arcade-MIT.txt',root/'licenses/LittleJS-Arcade-MIT.txt',root/'licenses/NightRun-MIT.txt',root/'licenses/Driftline-BSD-2-Clause.txt',root/'licenses/Brushwild-MIT.txt',root/'licenses/Cinderwatch-MIT.txt',*[root/'licenses'/name for name in ('StarterKitRacing-MIT.txt','StarterKitRacing-SOURCE-NOTICE.txt','PolyCity-MIT.txt','StillTime-Apache-2.0.txt','GravityForge-MIT.txt','Origin-MIT.txt','MedievalQuest-MIT.txt','VoidHarvest-MIT.txt','Emberfall-MIT.txt','Skyhook-MIT.txt','Mastermind-MIT.txt','Jeweled-MIT.txt','WebTennis-MIT.txt','ArcadeSoccer-MIT.txt','InklineTown-Apache-2.0.txt','FlatlandTD-MIT.txt')]]:
   shutil.copyfile(source,notices/source.name)
  shutil.copyfile(root/'THIRD_PARTY_NOTICES.md',out/'THIRD_PARTY_NOTICES.md')
  print('Packaged both runtime ABIs, kart and',len(arcade_games),'arcade entries; manifests use host',host['packageName'])

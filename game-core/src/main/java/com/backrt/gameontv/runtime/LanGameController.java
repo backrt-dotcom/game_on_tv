@@ -165,12 +165,10 @@ public final class LanGameController implements Closeable {
             reply(out, 200, "OK", "text/plain");
             return;
         }
-        if (!("ArrowUp".equals(key) || "ArrowDown".equals(key) || "ArrowLeft".equals(key)
+        if (!(key != null && key.matches("[a-z]") || "ArrowUp".equals(key) || "ArrowDown".equals(key) || "ArrowLeft".equals(key)
                 || "ArrowRight".equals(key) || "Shift".equals(key) || "Space".equals(key)
                 || "Enter".equals(key) || "Escape".equals(key) || "Back".equals(key) || "r".equals(key)
-                || "w".equals(key) || "a".equals(key) || "s".equals(key) || "d".equals(key)
-                || "f".equals(key) || "g".equals(key) || "c".equals(key) || "p".equals(key)
-                || "u".equals(key) || "x".equals(key) || "Tab".equals(key)
+                || "Tab".equals(key)
                 || "1".equals(key) || "2".equals(key) || "3".equals(key) || "4".equals(key))
                 || !("0".equals(down) || "1".equals(down))) {
             reply(out, 400, "Bad key", "text/plain"); return;
