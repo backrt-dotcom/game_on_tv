@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--sdk',required=True);p.add_argument('--variant',choices=['debug','release'],default='release');p.add_argument('--base-url',required=True);p.add_argument('--asset-base-url');p.add_argument('--kart-apk');p.add_argument('--out',required=True);p.add_argument('--allow-debug',action='store_true');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--sdk',required=True);p.add_argument('--variant',choices=['debug','release'],default='release');p.add_argument('--base-url',required=True);p.add_argument('--asset-base-url');p.add_argument('--kart-apk');p.add_argument('--arcade-apk');p.add_argument('--out',required=True);p.add_argument('--allow-debug',action='store_true');a=p.parse_args()
  parsed=urlparse(a.base_url)
  if not a.base_url.endswith('/') or parsed.username or parsed.fragment or parsed.query or not parsed.hostname or not (parsed.scheme=='https' or a.allow_debug and parsed.scheme=='http' and parsed.hostname=='127.0.0.1'):raise SystemExit('HTTPS base URL required (debug: explicit loopback permitted)')
  if a.asset_base_url and not re.fullmatch(r'https://github\.com/backrt-dotcom/game_on_tv/releases/download/[A-Za-z0-9._-]+/',a.asset_base_url):raise SystemExit('GitHub Release asset base required')
@@ -41,8 +41,9 @@ def main():
   if any(n.startswith('lib/') for n in z.namelist()):raise ValueError('Game must not duplicate the native engine')
  name='game_kart.apk';path=Path('releases/games/kart')/str(m['versionCode'])/name
  m.update(id='kart',entryClass='com.backrt.gameontv.kart.KartGamePlugin',baseApiVersion=1,minBaseVersionCode=1,maxBaseVersionCode=2147483647,plugin=export(file,path,name));write(Path('games/kart/manifest.json'),m)
- file=root/'arcade/build/outputs/apk'/a.variant/('arcade-'+a.variant+'.apk');m=identity(file)
+ file=Path(a.arcade_apk) if a.arcade_apk else root/'arcade/build/outputs/apk'/a.variant/('arcade-'+a.variant+'.apk');m=identity(file)
  if m['packageName']!='com.backrt.gameontv.arcade.plugin' or m['signingCertificateSha256']!=host['signingCertificateSha256']:raise ValueError('Wrong arcade identity/signer')
+ if a.asset_base_url and m['versionCode']==4 and sha256(file)!='f5b1bd5b3d4ba405d1dc8cfea9488ac8670d28c022fd6e4d57f5f03cbc8ca189':raise ValueError('Arcade 1.0.3 must reuse the previously published APK')
  with zipfile.ZipFile(file) as z:
   if any(n.startswith('lib/') for n in z.namelist()):raise ValueError('Arcade must not duplicate the native engine')
  name='game_arcade.apk';path=Path('releases/games/arcade')/str(m['versionCode'])/name
