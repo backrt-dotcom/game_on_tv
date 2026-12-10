@@ -1,6 +1,7 @@
 package com.backrt.gameontv.runtime;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Canvas;
@@ -52,6 +53,8 @@ public final class GameCenterScreen implements GameRuntimeEntry {
     private String lastStatus;
     private GameContentRepository repository;
     private GameRuntimeEntry browser;
+    private Dialog exitPrompt;
+    private String activeGameId;
     private GameListing currentDetail;
     private View screenshotOverlay;
     private ViewPager screenshotPager;
@@ -71,6 +74,13 @@ public final class GameCenterScreen implements GameRuntimeEntry {
         directLaunch = requestedGame != null;
         chinese = "zh".equals(Locale.getDefault().getLanguage());
         buildUi();
+        if (directLaunch) {
+            TextView loading = label(text("正在进入游戏…", "Opening game…"), 20, true);
+            loading.setTextColor(INK);
+            loading.setGravity(Gravity.CENTER);
+            root.removeAllViews();
+            root.addView(loading, new FrameLayout.LayoutParams(-1, -1));
+        }
         worker.execute(() -> {
             try {
                 GameNetwork network = new GameNetwork(host.getIntent().getStringExtra(API_BASE_EXTRA),
@@ -86,7 +96,10 @@ public final class GameCenterScreen implements GameRuntimeEntry {
                     post(() -> { if (!busy && browser == null) setStatus(text("已显示本地游戏列表", "Showing saved games")); });
                 }
             } catch (Exception failed) {
-                post(() -> setStatus(text("游戏列表加载失败，请返回重试", "Unable to load games. Please try again.")));
+                post(() -> {
+                    if (directLaunch) host.finish();
+                    else setStatus(text("游戏列表加载失败，请返回重试", "Unable to load games. Please try again."));
+                });
             }
         });
     }
@@ -120,6 +133,10 @@ public final class GameCenterScreen implements GameRuntimeEntry {
         tiles.clear();
         if (games.isEmpty()) {
             homeBody.setAdapter(null);
+            if (directLaunch) {
+                host.finish();
+                return;
+            }
             setStatus(text("暂时没有上架的游戏", "No games available yet"));
             return;
         }
@@ -171,6 +188,10 @@ public final class GameCenterScreen implements GameRuntimeEntry {
             for (GameListing game : games) if (requestedGame.equals(game.id)) {
                 requestedGame = null;
                 open(game);
+                return;
+            }
+            if (directLaunch) {
+                host.finish();
                 return;
             }
         }
@@ -731,6 +752,8 @@ public final class GameCenterScreen implements GameRuntimeEntry {
     private void open(GameListing game) {
         if (busy || repository == null) return;
         if (enhancedLauncher != null) {
+            // A direct game link should return to that game's detail page.
+            if (directLaunch) showDetail(game);
             enhancedLauncher.launch(game.id);
             return;
         }
@@ -743,20 +766,29 @@ public final class GameCenterScreen implements GameRuntimeEntry {
                 post(() -> {
                     busy = false;
                     try {
-                        browser = browserFactory.create(loaded.entry, loaded.loader, this::returnToCenter);
+                        activeGameId = game.id;
+                        browser = browserFactory.create(loaded.entry, loaded.loader, this::requestGameExit);
                         browser.create(host);
                         if (visible) browser.start();
                     } catch (Throwable failed) {
                         Log.e("GameOnTVGame", "Unable to start game", failed);
                         closeBrowser();
+                        if (directLaunch) {
+                            host.finish();
+                            return;
+                        }
                         restorePage();
                         setStatus(text("游戏启动失败，请重试", "Unable to start game. Please try again."));
                     }
                 });
             } catch (Exception failed) {
                 Log.w("GameOnTVGame", "Game download or validation failed", failed);
-                post(() -> { busy = false; setStatus(text("游戏组件暂不可用，按确定重试",
-                        "Game plugin unavailable. Press OK to retry.")); });
+                post(() -> {
+                    busy = false;
+                    if (directLaunch) host.finish();
+                    else setStatus(text("游戏组件暂不可用，按确定重试",
+                            "Game plugin unavailable. Press OK to retry."));
+                });
             }
         });
     }
@@ -774,6 +806,30 @@ public final class GameCenterScreen implements GameRuntimeEntry {
         restorePage();
         host.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setStatus(text("选择游戏查看详情", "Select a game for details"));
+    }
+
+    private void requestGameExit() {
+        if (destroyed || browser == null || host.isFinishing()) return;
+        // Kart already handles its own page-by-page Back and root confirmation.
+        if ("kart".equals(activeGameId)) {
+            returnToCenter();
+            return;
+        }
+        if (exitPrompt != null && exitPrompt.isShowing()) return;
+        Dialog prompt = ExitPrompt.show(host, text("退出游戏？", "Leave game?"),
+                text("退出后返回游戏详情", "Return to the game details"),
+                text("继续游戏", "Keep playing"), text("退出游戏", "Leave game"), this::returnToCenter);
+        exitPrompt = prompt;
+        prompt.setOnDismissListener(dialog -> { if (exitPrompt == prompt) exitPrompt = null; });
+    }
+
+    private void requestAppExit() {
+        if (exitPrompt != null && exitPrompt.isShowing()) return;
+        Dialog prompt = ExitPrompt.show(host, text("退出 Game on TV？", "Leave Game on TV?"),
+                text("返回电视桌面", "Return to the TV home screen"),
+                text("继续浏览", "Keep browsing"), text("退出应用", "Leave app"), host::finish);
+        exitPrompt = prompt;
+        prompt.setOnDismissListener(dialog -> { if (exitPrompt == prompt) exitPrompt = null; });
     }
 
     private void restorePage() {
@@ -797,6 +853,11 @@ public final class GameCenterScreen implements GameRuntimeEntry {
             }
             return true;
         }
+        if (browser != null && event.getKeyCode() == KeyEvent.KEYCODE_BACK
+                && !"kart".equals(activeGameId)) {
+            if (event.getAction() == KeyEvent.ACTION_UP) requestGameExit();
+            return true;
+        }
         if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
             if (event.getAction() == KeyEvent.ACTION_UP && consumeGameBackUp) {
                 consumeGameBackUp = false; return true;
@@ -807,7 +868,8 @@ public final class GameCenterScreen implements GameRuntimeEntry {
         if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
             if (event.getAction() == KeyEvent.ACTION_UP) {
                 if (currentDetail != null) showCatalog();
-                else host.finish();
+                else if (directLaunch) host.finish();
+                else requestAppExit();
             }
             return true;
         }
@@ -815,12 +877,14 @@ public final class GameCenterScreen implements GameRuntimeEntry {
     }
     @Override public void destroy() {
         destroyed = true;
+        if (exitPrompt != null) { exitPrompt.dismiss(); exitPrompt = null; }
         worker.shutdownNow();
         closeBrowser();
     }
     private void closeBrowser() {
         GameRuntimeEntry previous = browser;
         browser = null;
+        activeGameId = null;
         if (previous == null) return;
         try { previous.stop(); }
         catch (RuntimeException | LinkageError failed) { Log.w("GameOnTVGame", "Unable to stop game", failed); }

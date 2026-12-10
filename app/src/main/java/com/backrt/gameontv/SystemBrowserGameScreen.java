@@ -10,6 +10,8 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.WebView;
+import android.webkit.WebChromeClient;
+import android.webkit.ConsoleMessage;
 import android.webkit.WebViewClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -60,7 +62,12 @@ final class SystemBrowserGameScreen implements GameRuntimeEntry {
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         // Keep the web game's own viewport at the device density. AutoSize is
         // applied to the native game center, not to the third-party HTML game.
-        AutoSize.cancelAdapt(host);
+        // The downloaded runtime uses a separate process where AutoSize's
+        // provider may not be initialized; density is already the device default.
+        try { AutoSize.cancelAdapt(host); }
+        catch (NullPointerException unavailable) {
+            android.util.Log.i("GameOnTVGame", "Using device density in runtime process");
+        }
         android.util.DisplayMetrics metrics = host.getResources().getDisplayMetrics();
         viewportScale = metrics.widthPixels / metrics.density / 960f;
         root = new FrameLayout(host);
@@ -75,6 +82,17 @@ final class SystemBrowserGameScreen implements GameRuntimeEntry {
         browser.getSettings().setUseWideViewPort(true);
         browser.getSettings().setLoadWithOverviewMode(true);
         browser.setInitialScale(Math.round(viewportScale * 100));
+        browser.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onConsoleMessage(ConsoleMessage console) {
+                if (!destroyed && console.messageLevel() == ConsoleMessage.MessageLevel.ERROR
+                        && console.message().contains("Uncaught SyntaxError")) {
+                    pageFailed = true;
+                    loaded = false;
+                    showMessage("当前设备的系统浏览器内核过旧，无法运行此游戏", false);
+                }
+                return false;
+            }
+        });
         browser.setWebViewClient(new WebViewClient() {
             @Override public void onPageStarted(WebView view, String url, Bitmap icon) {
                 loaded = false;
@@ -212,12 +230,7 @@ final class SystemBrowserGameScreen implements GameRuntimeEntry {
     private void handleBack() {
         if (!loaded || browser == null) { exit.run(); return; }
         if (!"kart".equals(entry.id())) {
-            long now = SystemClock.elapsedRealtime();
-            if (now - lastExitBackAt <= 2200) { exit.run(); return; }
-            input("Escape", true);
-            input("Escape", false);
-            lastExitBackAt = now;
-            Toast.makeText(host, "再按一次返回退出游戏", Toast.LENGTH_SHORT).show();
+            exit.run();
             return;
         }
         browser.evaluateJavascript("(function(){var step=document.querySelector('li[aria-current=\"step\"]');"
@@ -299,7 +312,10 @@ final class SystemBrowserGameScreen implements GameRuntimeEntry {
             browser = null;
         }
         if (host != null) {
-            AutoSize.autoConvertDensityOfGlobal(host);
+            try { AutoSize.autoConvertDensityOfGlobal(host); }
+            catch (NullPointerException unavailable) {
+                android.util.Log.i("GameOnTVGame", "No density conversion to restore");
+            }
             host.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
     }

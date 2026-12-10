@@ -40,9 +40,18 @@ public final class GameRuntimeHostActivity extends Activity {
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     try {
-                        game = new GameCenterScreen((entry, loader, exit) ->
-                                (GameRuntimeEntry) browser.getConstructor(GameContentEntry.class,
-                                        ClassLoader.class, Runnable.class).newInstance(entry, loader, exit), null);
+                        game = new GameCenterScreen((entry, loader, exit) -> {
+                            try {
+                                GameRuntimeEntry enhanced = (GameRuntimeEntry) browser.getConstructor(
+                                        GameContentEntry.class, ClassLoader.class, Runnable.class)
+                                        .newInstance(entry, loader, exit);
+                                return new FallbackBrowserGameScreen(enhanced,
+                                        new SystemBrowserGameScreen(entry, loader, exit));
+                            } catch (ReflectiveOperationException error) {
+                                Log.w("GameOnTVGameRuntime", "Enhanced browser unavailable; using WebView", error);
+                                return new SystemBrowserGameScreen(entry, loader, exit);
+                            }
+                        }, null);
                         game.create(this);
                         if (visible) game.start();
                     } catch (Throwable error) { showError(loading, error); }

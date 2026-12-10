@@ -294,12 +294,7 @@ public final class BrowserGameScreen implements GameRuntimeEntry {
     private void handleBack() {
         if (session == null) { exit.run(); return; }
         if (!"kart".equals(entry.id())) {
-            long now = SystemClock.elapsedRealtime();
-            if (now - lastExitBackAt <= 2200) { exit.run(); return; }
-            input("Escape", true);
-            input("Escape", false);
-            lastExitBackAt = now;
-            Toast.makeText(host, "再按一次返回退出游戏", Toast.LENGTH_SHORT).show();
+            exit.run();
             return;
         }
         if (inputPort != null) {

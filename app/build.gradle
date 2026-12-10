@@ -9,8 +9,8 @@ android {
  resourcePrefix 'game_base_'
  defaultConfig {
   applicationId 'com.backrt.gameontv'; minSdk 21; targetSdk 34
-  versionCode = (project.findProperty('gameontvVersionCode') ?: '5').toInteger()
-  versionName = (project.findProperty('gameontvVersionName') ?: '1.0.4')
+  versionCode = (project.findProperty('gameontvVersionCode') ?: '6').toInteger()
+  versionName = (project.findProperty('gameontvVersionName') ?: '1.0.5')
   buildConfigField 'String','GITHUB_COMPONENT_BASE_URL',literal('https://raw.githubusercontent.com/backrt-dotcom/game_on_tv/update-manifest/gameontv/game-runtime/')
  }
  buildFeatures { buildConfig true }
@@ -27,6 +27,9 @@ dependencies {
  implementation project(':api')
  implementation project(':game-core')
  implementation 'androidx.lifecycle:lifecycle-process:2.7.0'
+ // Runtime plugins share the host's parent-first class loader. Match GeckoView's
+ // AndroidX Collection version so its classes cannot bind to an older host copy.
+ implementation 'androidx.collection:collection:1.4.0'
  implementation 'com.github.JessYanCoding:AndroidAutoSize:v1.2.1'
  implementation 'com.google.zxing:core:3.3.3'
  testImplementation 'junit:junit:4.13.2'

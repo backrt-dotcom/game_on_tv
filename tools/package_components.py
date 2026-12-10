@@ -33,7 +33,7 @@ def main():
   with zipfile.ZipFile(file) as z:
    if 'lib/'+abi+'/libxul.so' not in z.namelist():raise ValueError('Engine ABI is missing')
   name='game_base_'+abi.replace('-','_')+'.apk';path=Path('releases/runtime')/str(m['versionCode'])/abi/name
-  m.update(hostPackageName=host['packageName'],hostApiVersion=4,minHostVersionCode=2,maxHostVersionCode=2147483647,abi=abi,plugin=export(file,path,name));write(Path('runtime')/abi/'manifest.json',m)
+  m.update(hostPackageName=host['packageName'],hostApiVersion=4,minHostVersionCode=host['versionCode'],maxHostVersionCode=2147483647,abi=abi,plugin=export(file,path,name));write(Path('runtime')/abi/'manifest.json',m)
  file=Path(a.kart_apk) if a.kart_apk else root/'kart/build/outputs/apk'/a.variant/('kart-'+a.variant+'.apk');m=identity(file)
  if m['packageName']!='com.backrt.gameontv.kart.plugin' or m['signingCertificateSha256']!=host['signingCertificateSha256']:raise ValueError('Wrong game identity/signer')
  if a.asset_base_url and m['versionCode']==2 and sha256(file)!='59c468013b8530b0fdda6a290c3686ed17975e2d333e551232f52f3b63308e61':raise ValueError('Kart 1.0.1 must reuse the previously published APK')
