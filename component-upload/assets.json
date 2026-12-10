@@ -1,5 +1,6 @@
 {
+  "game_base_armeabi_v7a.apk": "27f3dca410a7616d3fb3f8ff42e98d6b9beba12a11410f5f2f7ea53e54c18363",
+  "game_base_arm64_v8a.apk": "4cfb17d909917c97cf05d57149343162736c9547409769bf7cd801fddbec9128",
   "game_kart.apk": "59c468013b8530b0fdda6a290c3686ed17975e2d333e551232f52f3b63308e61",
-  "game_base_arm64_v8a.apk": "56cc8a322c0d0519af061a0942babf119d5156b36641c1f08bdc5ff5f08d8c7d",
-  "game_base_armeabi_v7a.apk": "8de74ca1a2e1fb8e68476e68d2352ee364e6e037f822e812fa19a897fe45bb0c"
+  "game_arcade.apk": "1ff493972921d9727237e2e03286855de3cbe76e1cb1a77e45fae333bda50f7d"
 }
