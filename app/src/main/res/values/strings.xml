@@ -3,6 +3,8 @@
   <string name="game_base_center">Get ready to play</string>
   <string name="game_base_module_ready_to_download">Download the browser component to play.</string>
   <string name="game_base_module_download">Download and continue</string>
+  <string name="game_base_module_busy_button">Installing</string>
+  <string name="game_base_module_busy_toast">Installing, please wait</string>
   <string name="game_base_module_back">Back</string>
   <string name="game_base_module_downloading">Downloading enhanced browser…</string>
   <string name="game_base_module_checking">Checking enhanced browser updates…</string>

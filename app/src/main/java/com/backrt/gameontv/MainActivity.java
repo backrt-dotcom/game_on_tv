@@ -18,6 +18,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import org.json.JSONObject;
 
@@ -54,7 +55,7 @@ public final class MainActivity extends Activity {
             action.setVisibility(View.GONE);
             return;
         }
-        action.setOnClickListener(v -> prepare());
+        action.setOnClickListener(v -> onActionClick());
         action.requestFocus();
         if (!returningFromGame && !(BuildConfig.DEBUG && getIntent().getBooleanExtra("gameontv.test.preview", false))
                 && (GameRuntimeStore.ready(this) || getIntent().getStringExtra(GameRuntimeEntry.GAME_ID_EXTRA)!=null)) prepare();
@@ -128,8 +129,9 @@ public final class MainActivity extends Activity {
         action.setAllCaps(false);
         action.setTextSize(16);
         action.setTextColor(new android.content.res.ColorStateList(
-                new int[][]{new int[]{android.R.attr.state_focused}, new int[]{}},
-                new int[]{0xff182435, Color.WHITE}));
+                new int[][]{new int[]{android.R.attr.state_selected},
+                        new int[]{android.R.attr.state_focused}, new int[]{}},
+                new int[]{0xff182435, 0xff182435, Color.WHITE}));
         action.setBackground(buttonBackground(true));
         LinearLayout buttons = new LinearLayout(this);
         buttons.setClipChildren(false);
@@ -160,12 +162,33 @@ public final class MainActivity extends Activity {
         focused.setCornerRadius(dp(12));
         focused.setStroke(dp(4), 0xff2476d8);
         StateListDrawable states = new StateListDrawable();
+        if (primary) {
+            GradientDrawable busyFocused = new GradientDrawable();
+            busyFocused.setColor(0xffc3ccd5);
+            busyFocused.setCornerRadius(dp(12));
+            busyFocused.setStroke(dp(4), 0xff2476d8);
+            GradientDrawable busyNormal = new GradientDrawable();
+            busyNormal.setColor(0xffc3ccd5);
+            busyNormal.setCornerRadius(dp(12));
+            busyNormal.setStroke(dp(2), 0xffb0bac5);
+            states.addState(new int[]{android.R.attr.state_selected,
+                    android.R.attr.state_focused}, busyFocused);
+            states.addState(new int[]{android.R.attr.state_selected}, busyNormal);
+        }
         states.addState(new int[]{android.R.attr.state_focused}, focused);
         states.addState(new int[]{}, normal);
         return states;
     }
 
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+
+    private void onActionClick() {
+        if (busy) {
+            Toast.makeText(this, R.string.game_base_module_busy_toast, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        prepare();
+    }
 
     private void prepare() {
         if (busy) return;
@@ -176,7 +199,8 @@ public final class MainActivity extends Activity {
             if(hadComponent)launchGame();else showError(R.string.game_base_module_unavailable);return;
         }
         busy = true;
-        action.setEnabled(false);
+        action.setSelected(true);
+        action.setText(R.string.game_base_module_busy_button);
         progress.setVisibility(View.VISIBLE);
         status.setText(hadComponent ? R.string.game_base_module_checking : R.string.game_base_module_downloading);
         RuntimeUpdates.IO.execute(() -> {
@@ -279,7 +303,7 @@ public final class MainActivity extends Activity {
     private void launchGame() {
         if (isFinishing() || isDestroyed()) return;
         busy = false;
-        action.setEnabled(true);
+        action.setSelected(false);
         try {
             returningFromGame=true;
             startActivity(new Intent(this, GameRuntimeHostActivity.class).putExtra(GameRuntimeEntry.GAME_ID_EXTRA, getIntent().getStringExtra(GameRuntimeEntry.GAME_ID_EXTRA)));
@@ -290,11 +314,11 @@ public final class MainActivity extends Activity {
     private void showError(int text) {
         if (isFinishing() || isDestroyed()) return;
         busy = false;
+        action.setSelected(false);
         status.setText(text);
         progress.setVisibility(View.GONE);
-        action.setEnabled(true);
         action.setText(R.string.game_base_module_retry);
-        action.setOnClickListener(v -> prepare());
+        action.setOnClickListener(v -> onActionClick());
         action.requestFocus();
     }
 }

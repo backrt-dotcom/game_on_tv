@@ -3,6 +3,8 @@
   <string name="game_base_center">准备游戏环境</string>
   <string name="game_base_module_ready_to_download">下载浏览器组件后即可开始游戏。</string>
   <string name="game_base_module_download">下载并继续</string>
+  <string name="game_base_module_busy_button">安装中</string>
+  <string name="game_base_module_busy_toast">安装中，请稍候</string>
   <string name="game_base_module_back">返回</string>
   <string name="game_base_module_downloading">正在下载增强内核…</string>
   <string name="game_base_module_checking">正在检查增强内核更新…</string>
